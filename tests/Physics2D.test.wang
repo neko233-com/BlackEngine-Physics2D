@@ -1,0 +1,311 @@
+// Physics2D behaviour tests: the numbers here are what "feels right" checks.
+import "../src/Lib.wang" as p;
+
+@Test
+fn FreeFallMatchesGravity() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    let b: int32 = w.AddCircle(0.0, 100.0, 0.5, 1.0);
+    var i: int32 = 0;
+    while (i < 60) {   // 60 fixed steps at 1/60 s == 1 s
+        w.StepFixed();
+        i += 1;
+    }
+    // 1 s of fall from rest: s = 0.5 g t^2 = 4.905 (semi-implicit Euler reads a bit low)
+    let y: float64 = w.PosY(b);
+    Assert(y < 100.0 - 4.7 && y > 100.0 - 5.2);
+    Assert(w.VelY(b) < -9.7 && w.VelY(b) > -9.9);
+}
+
+@Test
+fn BallRestsOnGround() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 50.0);
+    let b: int32 = w.AddCircle(0.0, 6.0, 0.5, 1.0);
+    var i: int32 = 0;
+    while (i < 600) {
+        w.StepFixed();
+        i += 1;
+    }
+    // ground top is y = 0, so a resting r=0.5 ball sits at ~0.5
+    Assert(w.PosY(b) > 0.47 && w.PosY(b) < 0.56);
+    Assert(Math.Abs(w.VelY(b)) < 0.2);
+}
+
+@Test
+fn BouncyBallBounces() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 50.0);
+    let b: int32 = w.AddCircle(0.0, 5.0, 0.5, 1.0);
+    w.SetBodyRestitution(b, 0.9);
+    var minY: float64 = 5.0;
+    var i: int32 = 0;
+    while (i < 240) {
+        w.StepFixed();
+        if (w.PosY(b) < minY) { minY = w.PosY(b); }
+        i += 1;
+    }
+    // after the first impact it must climb again
+    Assert(minY < 0.6);
+    Assert(w.PosY(b) > 1.2);
+}
+
+@Test
+fn StackStaysStacked() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 50.0);
+    let top: int32 = p.SpawnStack(w, 0.0, 0.0, 0.5, 0.25, 5, 1.0);
+    var i: int32 = 0;
+    while (i < 900) {
+        w.StepFixed();
+        i += 1;
+    }
+    // 5 boxes of half-height 0.25 => top box centre at 0.25 + 2.0 = 2.25
+    Assert(w.PosY(top) > 2.05 && w.PosY(top) < 2.45);
+    Assert(Math.Abs(w.VelX(top)) < 0.1);
+    Assert(w.AwakeCount() <= 2);
+}
+
+@Test
+fn FrictionStopsSliding() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 50.0);
+    let b: int32 = w.AddBox(0.0, 0.3, 0.5, 0.25, 1.0);
+    w.SetBodyFriction(b, 0.9);
+    w.SetVelocity(b, 8.0, 0.0);
+    var i: int32 = 0;
+    while (i < 600) {
+        w.StepFixed();
+        i += 1;
+    }
+    Assert(Math.Abs(w.VelX(b)) < 0.3);
+    Assert(w.PosX(b) > 0.5);
+}
+
+@Test
+fn StaticBodyNeverMoves() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    let g: int32 = w.AddGround(0.0, 50.0);
+    w.AddCircle(0.0, 3.0, 0.4, 2.0);
+    var i: int32 = 0;
+    while (i < 300) {
+        w.StepFixed();
+        i += 1;
+    }
+    Assert(w.PosY(g) < -0.49 && w.PosY(g) > -0.51);
+    Assert(w.IsStatic(g));
+}
+
+@Test
+fn CircleBoxContactNormalPointsAtCircle() {
+    let w: p.World = p.NewWorldGravity(0.0, 0.0);
+    w.AddBox(0.0, 0.0, 2.0, 0.2, 0.0);
+    w.AddCircle(0.0, 0.6, 0.5, 1.0);
+    w.StepFixed();
+    Assert(w.ContactCount() >= 1);
+    let c: p.Contact = w.ContactAt(0);
+    // box is A, circle is B: normal points up towards the circle
+    Assert(c.NY > 0.9);
+    Assert(c.Depth > 0.05 && c.Depth < 0.2);
+}
+
+@Test
+fn RotatedBoxCollidesOnItsCorner() {
+    let w: p.World = p.NewWorldGravity(0.0, 0.0);
+    let b: int32 = w.AddBox(0.0, 0.0, 1.0, 0.1, 0.0);
+    w.SetAngle(b, 0.7853981633974483);
+    // the (hx,0) corner sits at (0.707, 0.707) after the 45° rotation
+    w.AddCircle(0.72, 0.72, 0.2, 1.0);
+    w.StepFixed();
+    Assert(w.ContactCount() == 1);
+    let c: p.Contact = w.ContactAt(0);
+    Assert(c.NX > 0.6 && c.NY > 0.6);
+}
+
+@Test
+fn RaycastHitsNearestCircle() {
+    let w: p.World = p.NewWorldGravity(0.0, 0.0);
+    let a: int32 = w.AddCircle(5.0, 0.0, 0.5, 1.0);
+    w.AddCircle(10.0, 0.0, 0.5, 1.0);
+    let h: p.Hit = w.Raycast(0.0, 0.0, 1.0, 0.0, 100.0);
+    Assert(h.Found);
+    Assert(h.Body == a);
+    Assert(h.T > 4.4 && h.T < 4.6);
+    Assert(h.NX < -0.9);
+}
+
+@Test
+fn RaycastMissesCleanly() {
+    let w: p.World = p.NewWorldGravity(0.0, 0.0);
+    w.AddCircle(5.0, 0.0, 0.5, 1.0);
+    let h: p.Hit = w.Raycast(0.0, 5.0, 1.0, 0.0, 100.0);
+    Assert(!h.Found);
+    Assert(h.Body == -1);
+}
+
+@Test
+fn PointAndAabbQueries() {
+    let w: p.World = p.NewWorldGravity(0.0, 0.0);
+    let a: int32 = w.AddCircle(1.0, 1.0, 0.5, 1.0);
+    w.AddBox(4.0, 1.0, 0.5, 0.5, 1.0);
+    let hits: List<int32> = w.PointBodies(1.1, 1.1);
+    Assert(hits.Len() == 1);
+    Assert(hits.Get(0) == a);
+    let area: List<int32> = w.QueryAabb(0.0, 0.0, 2.0, 2.0);
+    Assert(area.Len() == 1);
+}
+
+@Test
+fn ExplosionPushesBodiesAway() {
+    let w: p.World = p.NewWorldGravity(0.0, 0.0);
+    let a: int32 = w.AddCircle(2.0, 0.0, 0.3, 1.0);
+    let b: int32 = w.AddCircle(-2.0, 0.0, 0.3, 1.0);
+    w.Explode(0.0, 0.0, 10.0, 20.0);
+    Assert(w.VelX(a) > 0.0);
+    Assert(w.VelX(b) < 0.0);
+    Assert(w.VelY(a) < 0.01);
+}
+
+@Test
+fn ImpactSpeedIsReported() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 50.0);
+    w.AddCircle(0.0, 4.0, 0.4, 1.0);
+    var found: bool = false;
+    var impact: float64 = 0.0;
+    var i: int32 = 0;
+    while (i < 240) {
+        w.StepFixed();
+        var k: int32 = 0;
+        while (k < w.ContactCount()) {
+            let c: p.Contact = w.ContactAt(k);
+            if (c.Impact > impact) { impact = c.Impact; found = true; }
+            k += 1;
+        }
+        i += 1;
+    }
+    // dropped from 4 m: v = sqrt(2*9.81*3.6) ~ 8.4
+    Assert(found);
+    Assert(impact > 6.0);
+}
+
+@Test
+fn DistanceJointHoldsLength() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    let anchor: int32 = w.AddCircle(0.0, 10.0, 0.1, 0.0);
+    let bob: int32 = w.AddCircle(0.0, 8.0, 0.2, 1.0);
+    w.AddJoint(anchor, bob, 2.0, 1.0);
+    var i: int32 = 0;
+    while (i < 600) {
+        w.StepFixed();
+        i += 1;
+    }
+    let dx: float64 = w.PosX(bob) - w.PosX(anchor);
+    let dy: float64 = w.PosY(bob) - w.PosY(anchor);
+    let d: float64 = Math.Sqrt(dx * dx + dy * dy);
+    Assert(d > 1.9 && d < 2.1);
+}
+
+@Test
+fn BallisticsArcEndsDownward() {
+    let arc: List<float64> = p.PredictArc(0.0, 0.0, 10.0, 10.0, 0.0, -9.81, 60, 0.05);
+    Assert(arc.Len() == 120);
+    Assert(arc.Get(0) == 0.0);
+    // 3 s later the arc is well past its apex and clearly descending
+    Assert(arc.Get(119) < arc.Get(99));
+    Assert(arc.Get(119) < 0.0);
+}
+
+@Test
+fn AimAtLandsOnTarget() {
+    let v: List<float64> = p.AimAt(0.0, 0.0, 10.0, 0.0, 15.0, 9.81);
+    Assert(v.Len() == 2);
+    // simulate: time to x = 10 is 10/vx, then y must be ~0
+    let t: float64 = 10.0 / v.Get(0);
+    let y: float64 = v.Get(1) * t - 0.5 * 9.81 * t * t;
+    Assert(Math.Abs(y) < 0.05);
+}
+
+@Test
+fn SlingshotScalesWithPull() {
+    let small: List<float64> = p.SlingshotVelocity(0.0, 0.0, -1.0, 0.0, 10.0, 3.0);
+    let big: List<float64> = p.SlingshotVelocity(0.0, 0.0, -2.0, 0.0, 10.0, 3.0);
+    Assert(small.Get(0) > 0.0);
+    Assert(big.Get(0) > small.Get(0) * 1.9);
+    let capped: List<float64> = p.SlingshotVelocity(0.0, 0.0, -10.0, 0.0, 10.0, 3.0);
+    Assert(capped.Get(0) < 30.1);
+}
+
+@Test
+fn PyramidSettlesAndSleeps() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 50.0);
+    p.SpawnPyramid(w, 0.0, 0.0, 0.4, 0.2, 4, 1.0);
+    Assert(w.BodyCount() == 11);
+    var i: int32 = 0;
+    while (i < 1200) {
+        w.StepFixed();
+        i += 1;
+    }
+    Assert(w.KineticEnergy() < 0.2);
+}
+
+@Test
+fn TimestepIsFrameRateIndependent() {
+    let a: p.World = p.NewWorldGravity(0.0, -9.81);
+    a.AddCircle(0.0, 50.0, 0.5, 1.0);
+    var i: int32 = 0;
+    while (i < 60) {
+        a.Step(1.0 / 60.0);
+        i += 1;
+    }
+    let b: p.World = p.NewWorldGravity(0.0, -9.81);
+    b.AddCircle(0.0, 50.0, 0.5, 1.0);
+    var k: int32 = 0;
+    while (k < 120) {
+        b.Step(1.0 / 120.0);
+        k += 1;
+    }
+    Assert(Math.Abs(a.PosY(0) - b.PosY(0)) < 0.05);
+}
+
+@Test
+fn DeterministicReplay() {
+    let w1: p.World = p.NewWorldGravity(0.0, -9.81);
+    let w2: p.World = p.NewWorldGravity(0.0, -9.81);
+    Build(w1);
+    Build(w2);
+    var i: int32 = 0;
+    while (i < 400) {
+        w1.StepFixed();
+        w2.StepFixed();
+        i += 1;
+    }
+    var id: int32 = 0;
+    while (id < w1.BodyCount()) {
+        Assert(Math.Abs(w1.PosX(id) - w2.PosX(id)) < 0.0000001);
+        Assert(Math.Abs(w1.PosY(id) - w2.PosY(id)) < 0.0000001);
+        id += 1;
+    }
+}
+
+fn Build(w: p.World) {
+    w.AddGround(0.0, 20.0);
+    p.SpawnPyramid(w, 0.0, 0.0, 0.4, 0.2, 3, 1.0);
+    let ball: int32 = w.AddCircle(-6.0, 1.5, 0.3, 2.0);
+    w.SetVelocity(ball, 12.0, 2.0);
+}
+
+@Test
+fn RemoveAtDropsBodyFromSimulation() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 20.0);
+    let b: int32 = w.AddCircle(0.0, 3.0, 0.4, 1.0);
+    w.RemoveAt(b);
+    var i: int32 = 0;
+    while (i < 240) {
+        w.StepFixed();
+        i += 1;
+    }
+    Assert(w.PosY(b) > 2.9);
+    Assert(w.ContactCount() == 0);
+}

@@ -1,0 +1,9 @@
+[package]
+name = "blackengine-physics2d"
+version = "0.1.0"
+entry = "src/Lib.wang"
+description = "Teaching-grade 2D rigid body physics for BlackEngine: circles + oriented boxes, sequential-impulse solver, friction, restitution, sleeping, sweep-and-prune broadphase, raycast, explosion impulse, distance joints, ballistics preview"
+authors = ["Neko"]
+
+[dependencies]
+wjson = { git = "https://github.com/neko233-com/wang-json", tag = "v0.1.0" }

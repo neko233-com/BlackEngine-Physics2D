@@ -1,0 +1,72 @@
+// Physics2D throughput bench. Run with AOT:
+//   wang build-bin -o /tmp/bp Bench.wang && /tmp/bp/blackengine-physics2d
+import "../src/Lib.wang" as p;
+
+fn main() {
+    Scene("pyramid 10 rows (55 boxes)", 0);
+    Scene("pyramid 12 rows (78 boxes)", 4);
+
+    Scene("grid 40x8 (320 boxes, resting)", 1);
+    Scene("grid 40x8 (320 boxes, tumbling)", 2);
+    Scene("900 mixed circles+boxes", 3);
+}
+
+fn Scene(tag: string, kind: int32) {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 200.0);
+    if (kind == 0) {
+        p.SpawnPyramid(w, 0.0, 0.0, 0.4, 0.2, 10, 1.0);
+    } else if (kind == 4) {
+        p.SpawnPyramid(w, 0.0, 0.0, 0.4, 0.2, 12, 1.0);
+    } else if (kind == 1 || kind == 2) {
+        var i: int32 = 0;
+        while (i < 40) {
+            var j: int32 = 0;
+            while (j < 8) {
+                let b: int32 = w.AddBox(-20.0 + i as float64 * 1.02, 0.2 + j as float64 * 0.42, 0.5, 0.2, 1.0);
+                if (kind == 2) { w.SetAngularVelocity(b, 3.0); }
+                j += 1;
+            }
+            i += 1;
+        }
+    } else {
+        var i: int32 = 0;
+        while (i < 900) {
+            let x: float64 = -40.0 + (i % 30) as float64 * 2.7;
+            let y: float64 = 1.0 + (i / 30) as float64 * 2.3;
+            if (i % 2 == 0) {
+                w.AddCircle(x, y, 0.5, 1.0);
+            } else {
+                let b: int32 = w.AddBox(x, y, 0.5, 0.5, 1.0);
+                w.SetAngle(b, 0.3);
+            }
+            i += 1;
+        }
+    }
+    var i: int32 = 0;
+    while (i < 900) { w.StepFixed(); i += 1; }
+    let bodies: int32 = w.BodyCount();
+    let awake: int32 = w.AwakeCount();
+    let t0: int64 = Time.NowMs();
+    var n: int32 = 0;
+    while (n < 300) {
+        w.StepFixed();
+        n += 1;
+    }
+    let t1: int64 = Time.NowMs();
+    let ms: int64 = t1 - t0;
+    let perStep: float64 = ms as float64 / 300.0;
+    Io.Println(tag);
+    Io.Println("  bodies " + ToString(bodies) + " awake " + ToString(awake)
+    + " contacts " + ToString(w.ContactCount()));
+    Io.Println("  300 fixed steps: " + ToString(ms) + " ms (" + Fmt(perStep) + " ms/step)");
+}
+
+fn Fmt(v: float64) -> string {
+    let scaled: int64 = Math.Round(v * 100.0) as int64;
+    let whole: int64 = scaled / 100;
+    let frac: int64 = scaled % 100;
+    var f: string = ToString(frac);
+    if (frac < 10) { f = "0" + f; }
+    return ToString(whole) + "." + f;
+}

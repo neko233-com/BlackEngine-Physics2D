@@ -1,0 +1,106 @@
+import "../src/Lib.wang" as p;
+
+fn main() {
+    Rest();
+    Slide();
+    Stack();
+    Pyr();
+    Grid();
+}
+
+fn Rest() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 50.0);
+    let b: int32 = w.AddCircle(0.0, 6.0, 0.5, 1.0);
+    var i: int32 = 0;
+    while (i < 600) { w.StepFixed(); i += 1; }
+    Io.Println("rest y=" + ToString(w.PosY(b)) + " vy=" + ToString(w.VelY(b)) + " contacts=" + ToString(w.ContactCount()));
+}
+
+fn Slide() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 50.0);
+    let b: int32 = w.AddBox(0.0, 0.3, 0.5, 0.25, 1.0);
+    w.SetBodyFriction(b, 0.9);
+    w.SetVelocity(b, 8.0, 0.0);
+    var i: int32 = 0;
+    while (i < 6) {
+        w.StepFixed();
+        Io.Println("step" + ToString(i) + " vx=" + ToString(w.VelX(b)) + " w=" + ToString(w.AngVelOf(b))
+        + " y=" + ToString(w.PosY(b)) + " contacts=" + ToString(w.ContactCount()));
+        var q: int32 = 0;
+        while (q < w.ContactCount()) {
+            let c: p.Contact = w.ContactAt(q);
+            Io.Println("   c a=" + ToString(c.A) + " b=" + ToString(c.B) + " n=(" + ToString(c.NX) + "," + ToString(c.NY)
+            + ") d=" + ToString(c.Depth) + " p=(" + ToString(c.PX) + "," + ToString(c.PY) + ")");
+            q += 1;
+        }
+        i += 1;
+    }
+    while (i < 600) { w.StepFixed(); i += 1; }
+    Io.Println("slide vx=" + ToString(w.VelX(b)) + " x=" + ToString(w.PosX(b))
+    + " ang=" + ToString(w.AngleOf(b)) + " w=" + ToString(w.AngVelOf(b)) + " y=" + ToString(w.PosY(b)));
+}
+
+fn Stack() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 50.0);
+    let top: int32 = p.SpawnStack(w, 0.0, 0.0, 0.5, 0.25, 5, 1.0);
+    var i: int32 = 0;
+    while (i < 900) { w.StepFixed(); i += 1; }
+    Io.Println("stack top y=" + ToString(w.PosY(top)) + " vx=" + ToString(w.VelX(top))
+    + " awake=" + ToString(w.AwakeCount()) + " shapes=" + ToString(w.ContactCount()));
+    var k: int32 = 0;
+    while (k < w.BodyCount()) {
+        Io.Println("  b" + ToString(k) + " y=" + ToString(w.PosY(k)) + " ang=" + ToString(w.AngleOf(k)) + " sleep=" + ToString(w.IsSleeping(k)) + " t=" + ToString(w.SleepTimerOf(k)) + " v=(" + ToString(w.VelX(k)) + "," + ToString(w.VelY(k)) + ") w=" + ToString(w.AngVelOf(k)));
+        k += 1;
+    }
+}
+
+fn Grid() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 200.0);
+    var i: int32 = 0;
+    while (i < 10) {
+        var j: int32 = 0;
+        while (j < 5) {
+            w.AddBox(-5.0 + i as float64 * 1.02, 0.2 + j as float64 * 0.42, 0.5, 0.2, 1.0);
+            j += 1;
+        }
+        i += 1;
+    }
+    var k: int32 = 0;
+    while (k < 240) { w.StepFixed(); k += 1; }
+    var tot: float64 = 0.0;
+    var mx: float64 = 0.0;
+    var idx: int32 = 0;
+    var q: int32 = 0;
+    while (q < w.BodyCount()) {
+        let sp: float64 = Math.Abs(w.VelX(q)) + Math.Abs(w.VelY(q));
+        tot += sp;
+        if (sp > mx) { mx = sp; idx = q; }
+        q += 1;
+    }
+    Io.Println("grid avgSpeed=" + ToString(tot / (w.BodyCount() as float64)) + " max=" + ToString(mx)
+    + " at " + ToString(idx) + " timer=" + ToString(w.SleepTimerOf(idx)) + " awake=" + ToString(w.AwakeCount())
+    + " contacts=" + ToString(w.ContactCount()));
+    k = 0;
+    while (k < 60) { w.StepFixed(); k += 1; }
+    Io.Println("  after 60 more: awake=" + ToString(w.AwakeCount()) + " timer0=" + ToString(w.SleepTimerOf(5))
+    + " sleep5=" + ToString(w.IsSleeping(5)) + " contacts=" + ToString(w.ContactCount()));
+}
+
+fn Pyr() {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 50.0);
+    p.SpawnPyramid(w, 0.0, 0.0, 0.4, 0.2, 4, 1.0);
+    var i: int32 = 0;
+    while (i < 1200) { w.StepFixed(); i += 1; }
+    Io.Println("pyr ke=" + ToString(w.KineticEnergy()) + " awake=" + ToString(w.AwakeCount())
+    + " contacts=" + ToString(w.ContactCount()));
+    var k: int32 = 0;
+    while (k < w.BodyCount()) {
+        Io.Println("  b" + ToString(k) + " y=" + ToString(w.PosY(k)) + " ang=" + ToString(w.AngleOf(k)));
+        k += 1;
+    }
+}

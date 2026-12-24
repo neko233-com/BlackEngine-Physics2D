@@ -1,0 +1,136 @@
+# BlackEngine-Physics2D
+
+Teachy-grade, gameplay-first 2D rigid body physics for BlackEngine. Pure Wang,
+no engine dependency, no allocations in the hot loop except contact records.
+
+Target: Angry-Birds-class feel. Birds, pigs, planks, crates, ramps, seesaws,
+ground — nothing more. If you need soft bodies, cloth or joints with motors,
+that is a different library.
+
+## What it does
+
+- **Two shapes**: circle, oriented box (rotation is real, not axis-aligned).
+- **Sequential-impulse solver** with Coulomb friction and restitution.
+- **Vertex-derived manifolds** (2 points on a flat contact) so stacks actually
+  stack instead of rocking on a single contact point.
+- **Split position correction** with penetration slop — no sinking, no
+  Baumgarte energy injection.
+- **Displacement-based sleeping**: resting piles cost nothing after ~0.6 s.
+- **Sweep-and-prune broadphase** on X, stable insertion sort, deterministic.
+- **Full rigid body rotation** with per-shape inertia (disc: ½mr², box: m(w²+h²)/12).
+- **Fixed timestep + accumulator**: identical physics at 30 / 60 / 144 fps.
+- **Game queries**: raycast, point pick, AABB query, radial explosion, kinetic
+  energy probe, impact speed per contact (hit strength for sound/VFX).
+- **Distance joints** (rope / slingshot anchor / pendulum).
+- **Ballistics helpers**: `PredictArc` for aim preview, `AimAt` for the exact
+  launch velocity to hit a target, `SlingshotVelocity` for pull-and-release.
+- **Level helpers**: `SpawnStack`, `SpawnPyramid`.
+
+## Quick start
+
+```wang
+import "BlackEngine-Physics2D/src/Lib.wang" as phys;
+
+fn main() {
+    let w = phys.NewWorld();          // gravity (0, -9.81), Y up
+    w.AddGround(0.0, 50.0);           // top surface at y = 0
+
+    let pig = w.AddCircle(6.0, 3.0, 0.4, 2.0);
+    w.SetBodyRestitution(pig, 0.3);
+    let bird = w.AddCircle(-8.0, 3.0, 0.35, 1.5);
+
+    let v = phys.SlingshotVelocity(-8.0, 3.0, -10.0, 2.5, 9.0, 2.0);
+    w.SetVelocity(bird, v.Get(0), v.Get(1));
+
+    var t = 0;
+    while (t < 240) {
+        w.Step(1.0 / 60.0);           // accumulator inside
+        t += 1;
+    }
+
+    Io.Println("pig at " + ToString(w.PosX(pig)) + ", " + ToString(w.PosY(pig)));
+}
+```
+
+Bodies are addressed by an integer id. A `Body` reference cannot leave the
+world (Wang rejects escaping borrows), so reads and writes go through the world:
+
+```wang
+w.PosX(id); w.PosY(id); w.VelX(id); w.VelY(id); w.AngleOf(id); w.SpeedOf(id);
+w.SetVelocity(id, vx, vy); w.SetPosition(id, x, y); w.ApplyImpulseTo(id, ix, iy);
+w.SetBodyFriction(id, 0.9); w.SetBodyRestitution(id, 0.6); w.IsSleeping(id);
+```
+
+## Contacts as gameplay data
+
+Every step rebuilds the contact list. `Impact` is the closing speed at first
+touch — use it to pick a smash sound, spawn dust, or score damage:
+
+```wang
+var i = 0;
+while (i < w.ContactCount()) {
+    let c = w.ContactAt(i);
+    if (c.Impact > 6.0) { PlayCrash(c.PX, c.PY); }
+    i += 1;
+}
+```
+
+## Measured cost (AOT, Apple silicon, `bench/Bench.wang`)
+
+60 Hz fixed step, 8 solver iterations, 300 steps per scene:
+
+| scene | bodies | live contacts | ms/step |
+| --- | --- | --- | --- |
+| pyramid, 10 rows | 56 | 93 | 0.17 |
+| pyramid, 12 rows | 79 | 200 | 0.30 |
+| 40x8 crate wall, settling | 321 | 1,244 | 1.75 |
+| 40x8 crate wall, all spinning | 321 | 1,215 | 1.71 |
+| 900 mixed circles/boxes | 901 | 2,631 | 5.84 |
+
+A real Angry-Birds level is 80–150 bodies, i.e. **0.2–0.5 ms per step** — 3% of
+a 60 fps frame. Deep piles (>12 boxes) stabilise but do not sleep, because the
+solver has no warm starting yet; that is the known 0.1.0 limitation.
+
+Reproduce:
+
+```
+wang build-bin -o /tmp/bp bench/Bench.wang && /tmp/bp/blackengine-physics2d
+```
+
+## Tuning knobs (`pub let`, import and override at the call site)
+
+| constant | default | meaning |
+| --- | --- | --- |
+| `SLOP` | 0.005 | penetration allowed before correction |
+| `CORRECTION` | 0.35 | fraction of penetration fixed per step |
+| `REST_THRESHOLD` | 0.6 | closing speed below which bouncing is suppressed |
+| `SLEEP_TIME` | 0.6 | seconds of stillness before sleeping |
+| `SLEEP_MOVE` | 0.08 | travel over that window that still counts as still |
+| `WAKE_SPEED` | 0.6 | neighbour speed that wakes a sleeper |
+| `MAX_SPEED` / `MAX_ANGVEL` | 120 / 40 | tunnelling guards |
+
+Per-world: `w.Iterations`, `w.FixedDt`, `w.MaxSubSteps`, `w.SleepEnabled`.
+
+## Tests
+
+```
+wang test      # 21 tests: free fall, rest, bounce, stack, friction, statics,
+               # rotated OBB contact, raycast hit/miss, queries, explosion,
+               # impact reporting, joints, ballistics, slingshot, pyramid,
+               # frame-rate independence, deterministic replay, removal
+```
+
+## Wang gotchas this library had to respect
+
+- Function parameters are read-only borrows: mutation must happen through
+  `self`, so impulses go through `Body.ContactImpulse(...)` rather than a free
+  helper that writes two bodies.
+- A list element cannot be returned out of an owning receiver
+  (`E_BORROW_ESCAPE`) — hence id-based accessors instead of handing out `Body`.
+- `let` cannot be reassigned; every mutable local is `var`.
+- `Math.Cos/Sin` dominate broadphase if called per contact; poses cache
+  `CA`/`SA` on the body instead.
+
+## License
+
+MIT.
