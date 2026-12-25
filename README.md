@@ -142,3 +142,20 @@ wang test      # 21 tests: free fall, rest, bounce, stack, friction, statics,
 ## License
 
 MIT.
+
+## Networking / determinism
+
+`src/Net.wang` mirrors the 3D layer: `Snapshot(w)` / `Restore(w, snap)` with 8
+values per body (`x, y, angle, vx, vy, angVel, sleeping, sleepTimer`),
+`StateHash(w)` on a 1e-4 grid, `CmdQueue` with `PushImpulse` / `PushHit` and
+`ApplyAt(w, step)`, and `Resim(w, snap, cmds, from, to)`.
+
+Same contract as 3D: fixed `dt`, stable body ids, no wall clock or RNG in the
+step, stable contact order.
+
+One extra caveat specific to 2D: the solver calls `Math.Sin/Cos` every step to
+refresh each body's rotation cache, so arm64 native and wasm can differ in the
+last bits. If you need bit-exact cross-platform play, store `cos/sin` and rotate
+incrementally instead of re-deriving the angle -- the hook for that is the
+rotation cache in `src/Lib.wang`. Until then: same binary, same platform,
+reproducible; `StateHash` tells you the moment two peers disagree.

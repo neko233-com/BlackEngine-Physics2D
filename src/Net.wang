@@ -1,0 +1,194 @@
+// Netcode connector for Physics2D: deterministic snapshot / restore, a state
+// hash for desync detection, and a step-indexed command queue for lockstep or
+// rollback play.
+//
+// What the simulation already does so that peers can agree:
+//   - fixed timestep (`StepFixed`); `Step(dt)` accumulates wall-clock and is a
+//     single-player convenience, never a shared-match input
+//   - body ids are stable for the whole match; `RemoveAt` marks Alive = false
+//     instead of compacting the list
+//   - contact order comes from a stable sweep-and-prune, so iteration order is a
+//     function of state alone
+//   - the solver reads no clock, no RNG, and no Map iteration order
+//
+// Caveat worth knowing before shipping a shared match: the 2D solver calls
+// Math.Sin/Math.Cos every step to refresh the rotation cache. libm is not
+// bit-identical across platforms, so arm64 native and wasm can drift in the last
+// bits. StateHash catches it in one step; if you need absolute cross-platform
+// agreement, that trig has to go (store cos/sin and rotate incrementally).
+import "./Lib.wang" as p;
+
+// Header: version, steps, bodyCount. Then per body:
+// x, y, angle, vx, vy, angVel, sleeping, sleepTimer
+pub let SNAPSHOT_VERSION: int32 = 1;
+pub let SNAPSHOT_HEADER: int32 = 3;
+pub let STRIDE_BODY: int32 = 8;
+
+pub fn Snapshot(w: p.World) -> List<float64> {
+    let out: List<float64> = List.New();
+    out.Push(SNAPSHOT_VERSION as float64);
+    out.Push(w.StepsOf() as float64);
+    out.Push(w.BodyCount() as float64);
+    var i: int32 = 0;
+    while (i < w.BodyCount()) {
+        out.Push(w.PosX(i));
+        out.Push(w.PosY(i));
+        out.Push(w.AngleOf(i));
+        out.Push(w.VelX(i));
+        out.Push(w.VelY(i));
+        out.Push(w.AngVelOf(i));
+        if (w.IsSleeping(i)) { out.Push(1.0); } else { out.Push(0.0); }
+        out.Push(w.SleepTimerOf(i));
+        i += 1;
+    }
+    return out;
+}
+
+// Refuses a body-count mismatch rather than half-applying: a partially restored
+// world is worse than a refused one.
+pub fn Restore(w: p.World, snap: List<float64>) -> bool {
+    if (snap.Len() < SNAPSHOT_HEADER) { return false; }
+    if (snap.Get(0) as int32 != SNAPSHOT_VERSION) { return false; }
+    let n: int32 = snap.Get(2) as int32;
+    if (n != w.BodyCount()) { return false; }
+    var i: int32 = 0;
+    while (i < n) {
+        let o: int32 = SNAPSHOT_HEADER + i * STRIDE_BODY;
+        w.SetPosition(i, snap.Get(o), snap.Get(o + 1));
+        w.SetAngle(i, snap.Get(o + 2));
+        w.SetVelocity(i, snap.Get(o + 3), snap.Get(o + 4));
+        w.SetAngularVelocity(i, snap.Get(o + 5));
+        w.SetSleepState(i, snap.Get(o + 6) > 0.5, snap.Get(o + 7));
+        i += 1;
+    }
+    w.SetSteps(snap.Get(1) as int32);
+    return true;
+}
+
+// FNV-1a over the 1e-4-quantised state. A difference below 1e-4 is not a desync
+// anyone can see; a difference above it always is.
+pub fn StateHash(w: p.World) -> string {
+    var h: int64 = FnvSeed();
+    h = Fnv64(h, w.StepsOf());
+    h = Fnv64(h, w.BodyCount());
+    var i: int32 = 0;
+    while (i < w.BodyCount()) {
+        h = Fnv64(h, Quant(w.PosX(i)));
+        h = Fnv64(h, Quant(w.PosY(i)));
+        h = Fnv64(h, Quant(w.AngleOf(i)));
+        h = Fnv64(h, Quant(w.VelX(i)));
+        h = Fnv64(h, Quant(w.VelY(i)));
+        h = Fnv64(h, Quant(w.AngVelOf(i)));
+        if (w.IsSleeping(i)) { h = Fnv64(h, 1); } else { h = Fnv64(h, 0); }
+        i += 1;
+    }
+    return ToString(h);
+}
+
+pub fn Quant(v: float64) -> int32 {
+    return Math.Round(v * 10000.0) as int32;
+}
+
+pub fn FnvSeed() -> int64 {
+    return -3750763034362895579;
+}
+
+pub fn Fnv64(seed: int64, v: int32) -> int64 {
+    var h: int64 = seed;
+    var x: int64 = v as int64;
+    var k: int32 = 0;
+    while (k < 4) {
+        let byte: int64 = x - ((x / 256) * 256);
+        h = h * 1099511628211 + byte;
+        x = x / 256;
+        k += 1;
+    }
+    return h;
+}
+
+// ---- lockstep commands ------------------------------------------------------
+
+pub let CMD_IMPULSE: int32 = 1;
+pub let CMD_HIT: int32 = 2;
+
+pub class Cmd {
+    Step: int32;
+    Kind: int32;
+    Body: int32;
+    IX: float64;
+    IY: float64;
+    PX: float64;
+    PY: float64;
+}
+
+// Methods, not free functions: Wang refuses any write through a borrowed
+// parameter (E_BORROW_WRITE), so the cursor must be advanced by the struct.
+pub class CmdQueue {
+    Cmds: List<Cmd>;
+    Cursor: int32;
+
+    pub fn PushImpulse(step: int32, body: int32, ix: float64, iy: float64) {
+        self.Cmds.Push(new Cmd { Step: step, Kind: CMD_IMPULSE, Body: body, IX: ix, IY: iy, PX: 0.0, PY: 0.0 });
+    }
+
+    pub fn PushHit(step: int32, body: int32, ix: float64, iy: float64, px: float64, py: float64) {
+        self.Cmds.Push(new Cmd { Step: step, Kind: CMD_HIT, Body: body, IX: ix, IY: iy, PX: px, PY: py });
+    }
+
+    // Applies the commands of this exact step, in insertion order, then
+    // advances. Commands for a step that already passed are skipped: replaying a
+    // late impulse is a different simulation, it just hides the desync.
+    pub fn ApplyAt(w: p.World, step: int32) -> int32 {
+        var applied: int32 = 0;
+        while (self.Cursor < self.Cmds.Len()) {
+            let c: Cmd = self.Cmds.Get(self.Cursor);
+            if (c.Step > step) { return applied; }
+            if (c.Step == step) {
+                if (c.Kind == CMD_IMPULSE) {
+                    w.ApplyImpulseTo(c.Body, c.IX, c.IY);
+                } else if (c.Kind == CMD_HIT) {
+                    w.ImpulseAt(c.Body, c.IX, c.IY, c.PX, c.PY);
+                }
+                applied += 1;
+            }
+            self.Cursor += 1;
+        }
+        return applied;
+    }
+
+    pub fn Count() -> int32 { return self.Cmds.Len(); }
+
+    pub fn PendingFrom(step: int32) -> int32 {
+        var n: int32 = 0;
+        var i: int32 = 0;
+        while (i < self.Cmds.Len()) {
+            if (self.Cmds.Get(i).Step >= step) { n += 1; }
+            i += 1;
+        }
+        return n;
+    }
+}
+
+pub fn NewCmdQueue() -> CmdQueue {
+    return new CmdQueue { Cmds: List.New(), Cursor: 0 };
+}
+
+// Rollback helper: restore, then re-run [fromStep, toStep) applying commands.
+pub fn Resim(w: p.World, snap: List<float64>, cmds: List<Cmd>, fromStep: int32, toStep: int32) -> bool {
+    if (!Restore(w, snap)) { return false; }
+    let q: CmdQueue = NewCmdQueue();
+    var i: int32 = 0;
+    while (i < cmds.Len()) {
+        let c: Cmd = cmds.Get(i);
+        // field-by-field copy: pushing a borrowed element escapes the borrow
+        q.Cmds.Push(new Cmd { Step: c.Step, Kind: c.Kind, Body: c.Body, IX: c.IX, IY: c.IY, PX: c.PX, PY: c.PY });
+        i += 1;
+    }
+    var s: int32 = fromStep;
+    while (s < toStep) {
+        q.ApplyAt(w, s);
+        w.StepFixed();
+        s += 1;
+    }
+    return true;
+}

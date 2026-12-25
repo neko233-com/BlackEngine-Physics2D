@@ -389,10 +389,25 @@ pub class World {
         b.UpdateAabb();
         b.Wake();
     }
+    // Raw sleep flag, for snapshot restore: Wake() would clear SleepTimer and a
+    // restored-at-rest body would need SLEEP_TIME again before it slept.
+    fn SetSleepState(id: int32, sleeping: bool, timer: float64) {
+        let b: Body = self.Bodies.Get(id);
+        b.Sleeping = sleeping;
+        b.SleepTimer = timer;
+        b.LastX = b.X;
+        b.LastY = b.Y;
+    }
+    fn StepsOf() -> int32 { return self.Steps; }
+    fn SetSteps(n: int32) { self.Steps = n; self.Accumulator = 0.0; }
+
     fn SetBodyRestitution(id: int32, e: float64) { self.Bodies.Get(id).Restitution = e; }
     fn SetBodyFriction(id: int32, mu: float64) { self.Bodies.Get(id).Friction = mu; }
     fn ApplyImpulseTo(id: int32, ix: float64, iy: float64) {
         self.Bodies.Get(id).ApplyImpulse(ix, iy);
+    }
+    fn ImpulseAt(id: int32, ix: float64, iy: float64, px: float64, py: float64) {
+        self.Bodies.Get(id).ApplyImpulseAt(ix, iy, px, py);
     }
 
     fn RemoveAt(id: int32) {

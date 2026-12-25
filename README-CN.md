@@ -126,3 +126,11 @@ wang test      # 21 个用例：自由落体、静止、弹跳、堆叠、摩擦
 ## 许可
 
 MIT。
+
+## 网络同步 / 确定性
+
+`src/Net.wang` 与 3D 层对齐：`Snapshot(w)` / `Restore(w, snap)` 每个刚体 8 个值（`x, y, angle, vx, vy, angVel, sleeping, sleepTimer`），`StateHash(w)` 基于 1e-4 量化网格，`CmdQueue` 提供 `PushImpulse` / `PushHit` 与 `ApplyAt(w, step)`，以及 `Resim(w, snap, cmds, from, to)`。
+
+契约与 3D 相同：固定 `dt`、刚体 id 稳定、步进里没有 wall clock 与 RNG、接触顺序稳定。
+
+2D 多一条注意：求解器每步会调 `Math.Sin/Cos` 刷新旋转缓存，arm64 native 与 wasm 的末位可能不同。要做到跨平台逐位一致，应改成存 `cos/sin` 做增量旋转，不再从角度重新求三角——挂点在 `src/Lib.wang` 的旋转缓存。在此之前：同二进制同平台可复现，`StateHash` 会在双方分叉的那一刻告诉你。
