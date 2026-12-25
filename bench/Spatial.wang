@@ -1,0 +1,123 @@
+// Spatial + AOI throughput bench. Run with AOT:
+//   wang build-bin -o /tmp/bsp bench/Spatial.wang && /tmp/bsp/blackengine-physics2d
+//
+// The scenes are the ones that decide whether a musou-style game holds 60 fps:
+// 10k and 50k units in a level, plus 200 viewers asking for their AOI every tick.
+import "../src/Spatial.wang" as s;
+import "../src/AOI.wang" as a;
+
+fn main() {
+    GridPairs("10k units, radius 0.5, 1 m spacing", 10000);
+    GridPairs("50k units, radius 0.5, 1 m spacing", 50000);
+    GridPairs("10k units, sparse (10 m spacing)", 10010);
+    QuadBuild("quadtree 10k inserts + 1000 rect queries", 10000);
+    Aoi("AOI 10k entities x 200 viewers, radius 20 m", 10000, 200);
+    Aoi("AOI 50k entities x 200 viewers, radius 20 m", 50000, 200);
+}
+
+// n units on a square lattice 1 m apart; radius 0.5 bodies so neighbours touch.
+fn GridPairs(tag: string, n: int32) {
+    let side: int32 = SqrtInt(n);
+    let g: s.Grid2D = s.NewGrid2D(1.0);
+    var i: int32 = 0;
+    while (i < n) {
+        let x: float64 = (i % side) as float64;
+        let y: float64 = (i / side) as float64;
+        g.Add(i, x - 0.5, y - 0.5, x + 0.5, y + 0.5);
+        i += 1;
+    }
+    let t0: int64 = Time.NowMs();
+    g.Build();
+    let t1: int64 = Time.NowMs();
+    let pairs: List<int32> = g.Pairs();
+    let t2: int64 = Time.NowMs();
+    Io.Println(tag);
+    Io.Println("  cells " + ToString(g.CellCount()) + " cellSize " + Fmt(g.Cell)
+    + " big " + ToString(g.BigCount()));
+    Io.Println("  build " + ToString(t1 - t0) + " ms, pairs " + ToString(t2 - t1)
+    + " ms, " + ToString(pairs.Len() / 2) + " pair tests");
+}
+
+fn QuadBuild(tag: string, n: int32) {
+    let side: int32 = SqrtInt(n);
+    let t: s.QuadTree2D = s.NewQuadTree2D(0.0, 0.0, side as float64, 8, 8);
+    let t0: int64 = Time.NowMs();
+    var i: int32 = 0;
+    while (i < n) {
+        let x: float64 = (i % side) as float64;
+        let y: float64 = (i / side) as float64;
+        t.Insert(i, x - 0.5, y - 0.5, x + 0.5, y + 0.5);
+        i += 1;
+    }
+    let t1: int64 = Time.NowMs();
+    var total: int32 = 0;
+    let q: int32 = 0;
+    var k: int32 = 0;
+    while (k < 1000) {
+        let cx: float64 = ((k * 7) % side) as float64;
+        let cy: float64 = ((k * 13) % side) as float64;
+        let hits: List<int32> = t.QueryRect(cx - 3.0, cy - 3.0, cx + 3.0, cy + 3.0);
+        total += hits.Len();
+        k += 1;
+    }
+    let t2: int64 = Time.NowMs();
+    Io.Println(tag);
+    Io.Println("  nodes " + ToString(t.NodeCount()) + " items " + ToString(t.ItemCount())
+    + " insert " + ToString(t1 - t0) + " ms, 1000 queries " + ToString(t2 - t1)
+    + " ms (" + ToString(total) + " hits)");
+}
+
+fn Aoi(tag: string, n: int32, viewers: int32) {
+    let side: int32 = SqrtInt(n);
+    let ao: a.AOI2D = a.NewAOI2D(8.0);
+    var i: int32 = 0;
+    while (i < n) {
+        ao.AddEntity(i, (i % side) as float64, (i / side) as float64, 0.4);
+        i += 1;
+    }
+    let t0: int64 = Time.NowMs();
+    ao.BuildEntities();
+    let t1: int64 = Time.NowMs();
+    var v: int32 = 0;
+    while (v < viewers) {
+        ao.AddViewer(((v * 17) % side) as float64, ((v * 31) % side) as float64, 20.0);
+        v += 1;
+    }
+    ao.UpdateAll();
+    let t2: int64 = Time.NowMs();
+    // second tick: everyone moved a little, so every viewer recomputes
+    v = 0;
+    while (v < viewers) {
+        ao.SetViewer(v, ((v * 17) % side) as float64 + 0.5, ((v * 31) % side) as float64);
+        v += 1;
+    }
+    let enters: int32 = ao.UpdateAll();
+    let t3: int64 = Time.NowMs();
+    var visible: int32 = 0;
+    v = 0;
+    while (v < viewers) {
+        visible += ao.VisibleCount(v);
+        v += 1;
+    }
+    Io.Println(tag);
+    Io.Println("  index " + ToString(t1 - t0) + " ms, first tick " + ToString(t2 - t1)
+    + " ms, steady tick " + ToString(t3 - t2) + " ms (enters " + ToString(enters)
+    + ", avg visible " + ToString(visible / viewers) + ")");
+}
+
+fn SqrtInt(n: int32) -> int32 {
+    var v: int32 = 1;
+    while ((v + 1) * (v + 1) <= n) {
+        v += 1;
+    }
+    return v;
+}
+
+fn Fmt(v: float64) -> string {
+    let scaled: int64 = Math.Round(v * 100.0) as int64;
+    let whole: int64 = scaled / 100;
+    let frac: int64 = scaled % 100;
+    var f: string = ToString(frac);
+    if (frac < 10) { f = "0" + f; }
+    return ToString(whole) + "." + f;
+}

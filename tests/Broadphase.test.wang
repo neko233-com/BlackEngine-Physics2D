@@ -1,0 +1,107 @@
+import "../src/Lib.wang" as p;
+import "../src/Spatial.wang" as sg;
+
+// The grid broadphase must find the same *pairs* as a brute-force AABB scan and
+// must settle a pile the way sweep-and-prune does. It is not expected to produce
+// the identical contact list: SAP and the grid visit pairs in different orders,
+// the sequential solver is order-sensitive, and box-box contacts are two-point
+// manifolds, so contact counts legitimately differ.
+fn Scene(kind: int32) -> p.World {
+    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    w.AddGround(0.0, 60.0);
+    if (kind == 1) {
+        p.SpawnPyramid(w, 0.0, 0.0, 0.4, 0.2, 8, 1.0);
+    } else {
+        var i: int32 = 0;
+        while (i < 120) {
+            let x: float64 = -14.0 + (i % 12) as float64 * 2.4;
+            let y: float64 = 1.0 + (i / 12) as float64 * 1.4;
+            if (i % 3 == 0) {
+                w.AddCircle(x, y, 0.5, 1.0);
+            } else {
+                let b: int32 = w.AddBox(x, y, 0.5, 0.5, 1.0);
+                w.SetAngularVelocity(b, 0.7);
+            }
+            i += 1;
+        }
+    }
+    return w;
+}
+
+@Test
+fn GridBroadphaseProducesContacts() {
+    let w: p.World = Scene(0);
+    w.SetBroadphase(p.BROAD_GRID);
+    var i: int32 = 0;
+    while (i < 120) {
+        w.StepFixed();
+        i += 1;
+    }
+    Assert(w.ContactCount() > 0);
+}
+
+@Test
+fn GridPairsMatchBruteForceInWorld() {
+    // The authoritative check: at a settled frame, the grid must return exactly
+    // the pairs a brute-force AABB scan finds. Contact counts are NOT comparable
+    // between broadphases (box-box manifolds are two-point, and order differs).
+    let w: p.World = Scene(1);
+    var i: int32 = 0;
+    while (i < 60) {
+        w.StepFixed();
+        i += 1;
+    }
+    let g: sg.Grid2D = sg.NewGrid2D(0.0);
+    i = 0;
+    while (i < w.BodyCount()) {
+        let bs: p.Body = w.Bodies.Get(i);
+        if (bs.Alive) { g.Add(i, bs.MinX, bs.MinY, bs.MaxX, bs.MaxY); }
+        i += 1;
+    }
+    g.Build();
+    let pairs: List<int32> = g.Pairs();
+    var brute: int32 = 0;
+    var a: int32 = 0;
+    while (a < w.BodyCount()) {
+        let ba: p.Body = w.Bodies.Get(a);
+        var b: int32 = a + 1;
+        while (b < w.BodyCount()) {
+            let bb: p.Body = w.Bodies.Get(b);
+            if (ba.Alive && bb.Alive) {
+                if (ba.MaxX >= bb.MinX && bb.MaxX >= ba.MinX && ba.MaxY >= bb.MinY && bb.MaxY >= ba.MinY) {
+                    brute += 1;
+                }
+            }
+            b += 1;
+        }
+        a += 1;
+    }
+    Assert(pairs.Len() / 2 == brute);
+}
+
+@Test
+fn GridBroadphaseKeepsStackStable() {
+    let w: p.World = Scene(1);
+    w.SetBroadphase(p.BROAD_GRID);
+    var i: int32 = 0;
+    while (i < 300) {
+        w.StepFixed();
+        i += 1;
+    }
+    let top: int32 = w.BodyCount() - 1;
+    Assert(w.PosY(top) > -1.0);
+    Assert(w.PosY(top) < 20.0);
+}
+
+@Test
+fn ExplicitCellSizeWorks() {
+    let w: p.World = Scene(0);
+    w.SetBroadphase(p.BROAD_GRID);
+    w.SetBroadphaseCell(2.0);
+    var i: int32 = 0;
+    while (i < 60) {
+        w.StepFixed();
+        i += 1;
+    }
+    Assert(w.ContactCount() > 0);
+}

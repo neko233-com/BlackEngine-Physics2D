@@ -13,6 +13,11 @@
 // Determinism: no randomness, no map iteration in the solver, insertion sort
 // is stable, contact order follows body index order. Same input => same output.
 
+import "./Spatial.wang" as sg;
+
+pub let BROAD_SAP: int32 = 0;    // sweep and prune on X (default)
+pub let BROAD_GRID: int32 = 1;   // uniform grid: wins past ~2k bodies
+
 pub let SHAPE_CIRCLE: int32 = 0;
 pub let SHAPE_BOX: int32 = 1;
 
@@ -271,12 +276,19 @@ pub class World {
     Order: List<int32>;
     SortedX: List<float64>;
 
+    // broadphase choice: SAP by default, GRID for thousands of bodies
+    BroadKind: int32;
+    BroadGrid: sg.Grid2D;
+    BroadPairs: List<int32>;
+
     fn Reset() {
         self.Bodies.Clear();
         self.Contacts.Clear();
         self.Joints.Clear();
         self.Order.Clear();
         self.SortedX.Clear();
+        self.BroadPairs.Clear();
+        self.BroadGrid.Clear();
         self.GravityX = 0.0;
         self.GravityY = -9.81;
         self.Iterations = 8;
@@ -285,6 +297,16 @@ pub class World {
         self.MaxSubSteps = 6;
         self.SleepEnabled = true;
         self.Steps = 0;
+    }
+
+    // BROAD_SAP (default) or BROAD_GRID. Pick one per world and keep it fixed:
+    // the two visit contacts in different orders, so switching mid-simulation
+    // changes the last bits of the result (and would desync a lockstep session).
+    fn SetBroadphase(kind: int32) { self.BroadKind = kind; }
+
+    // Auto-sizing: 0 lets the grid pick a cell from the largest body.
+    fn SetBroadphaseCell(cell: float64) {
+        self.BroadGrid = sg.NewGrid2D(cell);
     }
 
     fn SetGravity(gx: float64, gy: float64) {
@@ -507,9 +529,14 @@ pub class World {
 
     // ---- broadphase -----------------------------------------------------
 
-    // Sweep and prune on X. Bodies are nearly sorted frame to frame, so the
-    // insertion sort below is close to O(n) in practice.
+    // Two broadphases. SAP is the default because it costs nothing on a small
+    // level; the grid wins once a scene holds thousands of bodies, where SAP's
+    // per-step insertion sort starts to dominate.
     fn Broadphase() {
+        if (self.BroadKind == BROAD_GRID) {
+            self.BroadphaseGrid();
+            return;
+        }
         self.Order.Clear();
         self.SortedX.Clear();
         var i: int32 = 0;
@@ -546,6 +573,35 @@ pub class World {
                 b += 1;
             }
             a += 1;
+        }
+    }
+
+    // Uniform-grid broadphase: the grid is rebuilt every step (one counting pass,
+    // one scatter pass) and returns each overlapping pair exactly once.
+    fn BroadphaseGrid() {
+        self.BroadGrid.Clear();
+        var i: int32 = 0;
+        while (i < self.Bodies.Len()) {
+            let b: Body = self.Bodies.Get(i);
+            if (b.Alive) {
+                self.BroadGrid.Add(i, b.MinX, b.MinY, b.MaxX, b.MaxY);
+            }
+            i += 1;
+        }
+        self.BroadGrid.Build();
+        let pairs: List<int32> = self.BroadGrid.Pairs();
+        var k: int32 = 0;
+        while (k + 1 < pairs.Len()) {
+            let ia: int32 = self.BroadGrid.SlotIdAt(pairs.Get(k));
+            let ib: int32 = self.BroadGrid.SlotIdAt(pairs.Get(k + 1));
+            let ba: Body = self.Bodies.Get(ia);
+            let bb: Body = self.Bodies.Get(ib);
+            if (!ba.Static || !bb.Static) {
+                if (!(ba.Sleeping && bb.Sleeping)) {
+                    self.NarrowPhase(ia, ib);
+                }
+            }
+            k += 2;
         }
     }
 
@@ -1173,7 +1229,8 @@ pub fn NewWorld() -> World {
         GravityX: 0.0, GravityY: -9.81, Iterations: 10,
         FixedDt: 1.0 / 60.0, Accumulator: 0.0, MaxSubSteps: 6,
         SleepEnabled: true, Steps: 0,
-        Order: List.New(), SortedX: List.New()
+        Order: List.New(), SortedX: List.New(),
+        BroadKind: BROAD_SAP, BroadGrid: sg.NewGrid2D(0.0), BroadPairs: List.New()
     };
     return w;
 }

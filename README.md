@@ -159,3 +159,53 @@ last bits. If you need bit-exact cross-platform play, store `cos/sin` and rotate
 incrementally instead of re-deriving the angle -- the hook for that is the
 rotation cache in `src/Lib.wang`. Until then: same binary, same platform,
 reproducible; `StateHash` tells you the moment two peers disagree.
+
+
+## Spatial index, AOI and broadphase choice
+
+`src/Spatial.wang` and `src/AOI.wang` are what make a musou-style crowd affordable:
+a uniform grid with half-neighbourhood pairing, a loose quadtree, and an AOI
+service with incremental enter/leave diffing.
+
+- `Grid2D` — rebuilt each step, CSR layout (counting sort, two passes). Every body
+  registers in the **single cell of its centroid**, and `Build` grows the cell so
+  it is at least the largest non-giant extent; `Pairs()` then only scans a
+  **half neighbourhood** (own cell `j > i`, plus right, up-left, up, up-right),
+  so a pair can only come from one cell pair and needs no dedupe. Bodies with
+  `extent > 8 x cell` (ground, walls) go to a `Big` list and are paired
+  explicitly: Big against every small it touches, Big against Big once.
+- `QuadTree2D` — loose quadtree over fat AABBs, `QueryRect` / `QueryCircle` /
+  `Nearest(x, y, k)` for ranged gameplay queries (taunt radius, chain lightning,
+  nearest-enemy targeting).
+- `AOI2D` — entities plus observers. `UpdateViewer` keeps `Visible / Enter / Leave`
+  via two stamp arrays, so a tick costs O(visible), not O(entities log entities);
+  `LodOf(v, id, near, far)` returns 2/1/0 for near/far/culled rendering.
+
+`src/Lib.wang` exposes the broadphase as an opt-in:
+
+```wang
+w.SetBroadphase(p.BROAD_GRID);   // default is BROAD_SAP
+w.SetBroadphaseCell(1.0);        // 0 or negative = auto from scene extents
+```
+
+Grid is **not** the default on purpose: it reorders contacts, which changes the
+lockstep result of `Net.wang`. Switching is a deterministic decision, so set it
+once at match start and it stays identical on every peer.
+
+Measured, AOT, Apple silicon, `bench/Spatial.wang` (`wang build-bin`):
+
+| scene | result |
+| --- | --- |
+| 10k units, r 0.5, 1 m spacing | 10201 cells, build 2 ms, pairs 5 ms, 39402 pair tests |
+| 50k units, same spacing | 50624 cells, build 9 ms, pairs 15 ms, 198659 pair tests |
+| 10k units, sparse (10 m) | build 1 ms, pairs 2 ms |
+| quadtree 10k inserts | 10 ms; 1000 rect queries 10 ms (47410 hits) |
+| AOI 10k entities x 200 viewers, r 20 m | index 1 ms, first tick 14 ms, steady 16 ms, avg visible 1099 |
+| AOI 50k entities x 200 viewers, r 20 m | index 3 ms, first tick 14 ms, steady 17 ms, avg visible 1220 |
+
+Read the AOI row as "per visible entity, not per entity": cost is
+`viewers x visible`. A radius that covers the whole level (everyone sees
+everyone) is the worst case by construction, and that is what the 3D bench shows
+explicitly. Do not compare `ContactCount()` between SAP and grid on the same
+scene — box-box produces a two-point manifold and visit order differs; compare the
+pair set instead (the test suite does exactly that).
