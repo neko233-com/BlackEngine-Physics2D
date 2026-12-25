@@ -75,6 +75,14 @@ while (i < w.ContactCount()) {
 }
 ```
 
+## Engine connector (`src/Adapter.wang`)
+
+| Function | Output |
+| --- | --- |
+| `PackTransforms(w)` | 5 floats per body: `x,y,angle,awake,static`, index == body id |
+| `PackVelocities(w)` | 3 floats per body: `vx,vy,angVel` |
+| `PackImpacts(w, minImpact)` | contacts harder than the threshold: `A,B,nx,ny,depth,impact` |
+
 ## Measured cost (AOT, Apple silicon, `bench/Bench.wang`)
 
 60 Hz fixed step, 8 solver iterations, 300 steps per scene:

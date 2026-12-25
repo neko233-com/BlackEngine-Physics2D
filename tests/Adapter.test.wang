@@ -1,0 +1,51 @@
+import "../src/Lib.wang" as p;
+import "../src/Adapter.wang" as a;
+
+@Test
+fn PackTransformsCoversEveryBody() {
+    let w: p.World = p.NewWorld();
+    w.AddGround(0.0, 10.0);
+    w.AddCircle(0.0, 3.0, 0.3, 1.0);
+    var i: int32 = 0;
+    while (i < 180) { w.StepFixed(); i += 1; }
+    let t: List<float64> = a.PackTransforms(w);
+    Assert(t.Len() == w.BodyCount() * a.STRIDE_TRANSFORM);
+    Assert(a.TransformCount(w) == t.Len());
+    // body 1 is the circle: x, y at 5 and 6
+    Assert(t.Get(6) > 0.15 && t.Get(6) < 0.5);
+}
+
+@Test
+fn PackTransformsFlagsGroundAsStatic() {
+    let w: p.World = p.NewWorld();
+    w.AddGround(0.0, 10.0);
+    let t: List<float64> = a.PackTransforms(w);
+    Assert(t.Get(4) == 1.0);
+}
+
+@Test
+fn PackImpactsReportsLandingNotResting() {
+    let w: p.World = p.NewWorld();
+    w.AddGround(0.0, 10.0);
+    w.AddCircle(0.0, 4.0, 0.3, 1.0);
+    var seen: int32 = 0;
+    var i: int32 = 0;
+    while (i < 150) {
+        w.StepFixed();
+        let n: int32 = a.ImpactCount(a.PackImpacts(w, 0.5));
+        if (n > seen) { seen = n; }
+        i += 1;
+    }
+    Assert(seen >= 1);
+    var j: int32 = 0;
+    while (j < 600) { w.StepFixed(); j += 1; }
+    Assert(a.ImpactCount(a.PackImpacts(w, 0.5)) == 0);
+}
+
+@Test
+fn PackVelocitiesMatchesBodyCount() {
+    let w: p.World = p.NewWorld();
+    w.AddGround(0.0, 10.0);
+    w.AddCircle(0.0, 3.0, 0.3, 1.0);
+    Assert(a.PackVelocities(w).Len() == w.BodyCount() * a.STRIDE_VELOCITY);
+}

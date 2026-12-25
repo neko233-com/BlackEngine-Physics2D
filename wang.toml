@@ -1,8 +1,8 @@
 [package]
 name = "blackengine-physics2d"
-version = "0.1.0"
+version = "0.2.0"
 entry = "src/Lib.wang"
-description = "Teaching-grade 2D rigid body physics for BlackEngine: circles + oriented boxes, sequential-impulse solver, friction, restitution, sleeping, sweep-and-prune broadphase, raycast, explosion impulse, distance joints, ballistics preview"
+description = "Teaching-grade 2D rigid body physics for BlackEngine: circles + oriented boxes, sequential-impulse solver, friction, restitution, sleeping, sweep-and-prune broadphase, raycast, explosion impulse, distance joints, ballistics preview, engine array connector"
 authors = ["Neko"]
 
 [dependencies]

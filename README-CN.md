@@ -64,6 +64,14 @@ while (i < w.ContactCount()) {
 }
 ```
 
+## 接引擎（`src/Adapter.wang`）
+
+| 函数 | 输出 |
+| --- | --- |
+| `PackTransforms(w)` | 每个刚体 5 个 float：`x,y,angle,awake,static`，下标 = 刚体 id |
+| `PackVelocities(w)` | 每个刚体 3 个 float：`vx,vy,angVel` |
+| `PackImpacts(w, minImpact)` | 撞击强度超过阈值的接触：`A,B,nx,ny,depth,impact` |
+
 ## 实测开销（AOT，Apple 芯片，`bench/Bench.wang`）
 
 60 Hz 固定步长、8 次迭代、每场景 300 步：

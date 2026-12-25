@@ -1,0 +1,73 @@
+// Engine connector: flattens a solved World into the arrays a 2D renderer or ECS
+// consumes. Pure read, no stepping, one output list per call.
+import "./Lib.wang" as p;
+
+// x, y, angle, awake(1) or asleep(0), static(1) or dynamic(0)
+pub let STRIDE_TRANSFORM: int32 = 5;
+// vx, vy, angVel
+pub let STRIDE_VELOCITY: int32 = 3;
+// bodyA, bodyB, nx, ny, depth, impact
+pub let STRIDE_CONTACT: int32 = 6;
+
+pub fn PackTransforms(w: p.World) -> List<float64> {
+    let out: List<float64> = List.New();
+    var i: int32 = 0;
+    while (i < w.BodyCount()) {
+        out.Push(w.PosX(i));
+        out.Push(w.PosY(i));
+        out.Push(w.AngleOf(i));
+        if (w.IsSleeping(i)) {
+            out.Push(0.0);
+        } else {
+            out.Push(1.0);
+        }
+        if (w.IsStatic(i)) {
+            out.Push(1.0);
+        } else {
+            out.Push(0.0);
+        }
+        i += 1;
+    }
+    return out;
+}
+
+pub fn PackVelocities(w: p.World) -> List<float64> {
+    let out: List<float64> = List.New();
+    var i: int32 = 0;
+    while (i < w.BodyCount()) {
+        out.Push(w.VelX(i));
+        out.Push(w.VelY(i));
+        out.Push(w.AngVelOf(i));
+        i += 1;
+    }
+    return out;
+}
+
+// Contacts that hit harder than minImpact, for hit sounds, dust and screen shake.
+// Settled stacks report Impact ~ 0, so the filter removes resting noise.
+pub fn PackImpacts(w: p.World, minImpact: float64) -> List<float64> {
+    let out: List<float64> = List.New();
+    var i: int32 = 0;
+    while (i < w.ContactCount()) {
+        let c: p.Contact = w.ContactAt(i);
+        if (c.Impact >= minImpact) {
+            out.Push(c.A as float64);
+            out.Push(c.B as float64);
+            out.Push(c.NX);
+            out.Push(c.NY);
+            out.Push(c.Depth);
+            out.Push(c.Impact);
+        }
+        i += 1;
+    }
+    return out;
+}
+
+pub fn TransformCount(w: p.World) -> int32 {
+    return w.BodyCount() * STRIDE_TRANSFORM;
+}
+
+pub fn ImpactCount(impacts: List<float64>) -> int32 {
+    if (STRIDE_CONTACT <= 0) { return 0; }
+    return impacts.Len() / STRIDE_CONTACT;
+}
