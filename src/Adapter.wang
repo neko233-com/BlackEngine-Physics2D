@@ -1,6 +1,7 @@
 // Engine connector: flattens a solved World into the arrays a 2D renderer or ECS
 // consumes. Pure read, no stepping, one output list per call.
 import "./Lib.wang" as p;
+import "./AOI.wang" as s;
 
 // x, y, angle, awake(1) or asleep(0), static(1) or dynamic(0)
 pub let STRIDE_TRANSFORM: int32 = 5;
@@ -70,4 +71,57 @@ pub fn TransformCount(w: p.World) -> int32 {
 pub fn ImpactCount(impacts: List<float64>) -> int32 {
     if (STRIDE_CONTACT <= 0) { return 0; }
     return impacts.Len() / STRIDE_CONTACT;
+}
+
+// ---- spatial / AOI connector -------------------------------------------
+//
+// Same three helpers as the 3D adapter: pick the broadphase from config, hand
+// the renderer one viewer's visible set with its LOD band, and answer gameplay
+// range queries in the same flat-array shape.
+
+// id, lod
+pub let STRIDE_AOI_VIEW: int32 = 2;
+// id only
+pub let STRIDE_RANGE: int32 = 1;
+
+pub fn ApplyBroadphase(w: p.World, kind: int32, cell: float64) {
+    w.SetBroadphase(kind);
+    w.SetBroadphaseCell(cell);
+}
+
+// Visible entities for one viewer, flattened as id, lod pairs.
+pub fn PackAOI(ao: s.AOI2D, viewer: int32, near: float64, far: float64) -> List<float64> {
+    let out: List<float64> = List.New();
+    var i: int32 = 0;
+    let n: int32 = ao.VisibleCount(viewer);
+    while (i < n) {
+        let id: int32 = ao.VisibleAt(viewer, i);
+        out.Push(id as float64);
+        out.Push(ao.LodOf(viewer, id, near, far) as float64);
+        i += 1;
+    }
+    return out;
+}
+
+// Everything within a radius, id-sorted by AOI, so a networked "hit the first
+// three in range" picks the same three on every peer.
+pub fn PackRange(ao: s.AOI2D, x: float64, y: float64, radius: float64) -> List<float64> {
+    let ids: List<int32> = ao.QueryRadius(x, y, radius);
+    let out: List<float64> = List.New();
+    var i: int32 = 0;
+    while (i < ids.Len()) {
+        out.Push(ids.Get(i) as float64);
+        i += 1;
+    }
+    return out;
+}
+
+pub fn AoiViewCount(view: List<float64>) -> int32 {
+    if (STRIDE_AOI_VIEW <= 0) { return 0; }
+    return view.Len() / STRIDE_AOI_VIEW;
+}
+
+pub fn RangeCount(ids: List<float64>) -> int32 {
+    if (STRIDE_RANGE <= 0) { return 0; }
+    return ids.Len() / STRIDE_RANGE;
 }

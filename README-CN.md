@@ -72,6 +72,12 @@ while (i < w.ContactCount()) {
 | `PackVelocities(w)` | 每个刚体 3 个 float：`vx,vy,angVel` |
 | `PackImpacts(w, minImpact)` | 撞击强度超过阈值的接触：`A,B,nx,ny,depth,impact` |
 
+空间层也在这个表里（渲染与玩法挂在同一个 world 上）：
+
+| `ApplyBroadphase(w, kind, cell)` | -：按玩法配置选 SAP（`0`）或网格（`1`）；`cell <= 0` 按场景范围自动推 |
+| `PackAOI(ao, viewer, near, far)` | 单观察者可见集合，`id, lod` 对（`STRIDE_AOI_VIEW = 2`），直接喂渲染 |
+| `PackRange(ao, x, y, r)` | 半径内 id（`STRIDE_RANGE = 1`），按 id 排序——联机取「前 N 个」每端一致 |
+
 ## 实测开销（AOT，Apple 芯片，`bench/Bench.wang`）
 
 60 Hz 固定步长、8 次迭代、每场景 300 步：
@@ -165,3 +171,7 @@ w.SetBroadphaseCell(1.0);        // 0 或负数 = 按场景自动
 | AOI 50k 实体 x 200 观察者，r 20 m | 索引 3 ms，首 tick 14 ms，稳定 17 ms，平均可见 1220 |
 
 AOI 那两行要按「每个可见实体」读，而不是「每个实体」：代价是 `观察者数 x 可见数`。半径覆盖了整个场景（人人可见所有人）天然是最坏情况，3D bench 里专门留了这么一档。同一场景下 **不要** 用 `ContactCount()` 比较 SAP 与网格：box-box 是两点流形、访问顺序也不同，应比较 pair 集合（测试里就是这么验的）。
+
+### 网格宽相的一个细节（`Pad`）
+
+选显式小 cell 时：巨型体（地面、墙）不登记在任何格子里，小体按质心入格。所以巨型体的扫描范围要按「最大的小体 extent」外扩 `Pad` 格 —— 没有外扩，悬在地面上方半格的箱子配不到任何对，会直接穿下去。两套测试都留了回归用例（`ExplicitCellBoxDoesNotFallThrough*`），修复后该场景结果与 SAP 一致。

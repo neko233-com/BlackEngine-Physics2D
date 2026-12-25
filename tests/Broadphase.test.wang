@@ -105,3 +105,22 @@ fn ExplicitCellSizeWorks() {
     }
     Assert(w.ContactCount() > 0);
 }
+
+// Regression: with an explicitly small cell a falling box used to drop straight
+// through a giant static body (the floor). Giants are not registered in any cell,
+// so they must scan their neighbourhood widened by the largest small body.
+@Test
+fn ExplicitCellBoxDoesNotFallThroughGround() {
+    let w: p.World = p.NewWorld();
+    w.AddGround(0.0, 50.0);
+    w.SetBroadphase(p.BROAD_GRID);
+    w.SetBroadphaseCell(1.0);
+    let b: int32 = w.AddBox(0.0, 3.0, 0.5, 0.5, 1.0);
+    var i: int32 = 0;
+    while (i < 240) {
+        w.StepFixed();
+        i += 1;
+    }
+    Assert(w.PosY(b) > 0.45 && w.PosY(b) < 0.56);
+    Assert(Math.Abs(w.VelY(b)) < 0.2);
+}
