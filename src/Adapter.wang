@@ -4,14 +4,14 @@ import "./Lib.wang" as p;
 import "./AOI.wang" as s;
 
 // x, y, angle, awake(1) or asleep(0), static(1) or dynamic(0)
-pub let STRIDE_TRANSFORM: int32 = 5;
+pub const STRIDE_TRANSFORM: int32 = 5;
 // vx, vy, angVel
-pub let STRIDE_VELOCITY: int32 = 3;
+pub const STRIDE_VELOCITY: int32 = 3;
 // bodyA, bodyB, nx, ny, depth, impact
-pub let STRIDE_CONTACT: int32 = 6;
+pub const STRIDE_CONTACT: int32 = 6;
 
 pub fn PackTransforms(w: p.World) -> List<float64> {
-    let out: List<float64> = List.New();
+    const out: List<float64> = List.New();
     var i: int32 = 0;
     while (i < w.BodyCount()) {
         out.Push(w.PosX(i));
@@ -33,7 +33,7 @@ pub fn PackTransforms(w: p.World) -> List<float64> {
 }
 
 pub fn PackVelocities(w: p.World) -> List<float64> {
-    let out: List<float64> = List.New();
+    const out: List<float64> = List.New();
     var i: int32 = 0;
     while (i < w.BodyCount()) {
         out.Push(w.VelX(i));
@@ -47,10 +47,10 @@ pub fn PackVelocities(w: p.World) -> List<float64> {
 // Contacts that hit harder than minImpact, for hit sounds, dust and screen shake.
 // Settled stacks report Impact ~ 0, so the filter removes resting noise.
 pub fn PackImpacts(w: p.World, minImpact: float64) -> List<float64> {
-    let out: List<float64> = List.New();
+    const out: List<float64> = List.New();
     var i: int32 = 0;
     while (i < w.ContactCount()) {
-        let c: p.Contact = w.ContactAt(i);
+        const c: p.Contact = w.ContactAt(i);
         if (c.Impact >= minImpact) {
             out.Push(c.A as float64);
             out.Push(c.B as float64);
@@ -80,9 +80,9 @@ pub fn ImpactCount(impacts: List<float64>) -> int32 {
 // range queries in the same flat-array shape.
 
 // id, lod
-pub let STRIDE_AOI_VIEW: int32 = 2;
+pub const STRIDE_AOI_VIEW: int32 = 2;
 // id only
-pub let STRIDE_RANGE: int32 = 1;
+pub const STRIDE_RANGE: int32 = 1;
 
 pub fn ApplyBroadphase(w: p.World, kind: int32, cell: float64) {
     w.SetBroadphase(kind);
@@ -91,11 +91,11 @@ pub fn ApplyBroadphase(w: p.World, kind: int32, cell: float64) {
 
 // Visible entities for one viewer, flattened as id, lod pairs.
 pub fn PackAOI(ao: s.AOI2D, viewer: int32, near: float64, far: float64) -> List<float64> {
-    let out: List<float64> = List.New();
+    const out: List<float64> = List.New();
     var i: int32 = 0;
-    let n: int32 = ao.VisibleCount(viewer);
+    const n: int32 = ao.VisibleCount(viewer);
     while (i < n) {
-        let id: int32 = ao.VisibleAt(viewer, i);
+        const id: int32 = ao.VisibleAt(viewer, i);
         out.Push(id as float64);
         out.Push(ao.LodOf(viewer, id, near, far) as float64);
         i += 1;
@@ -106,8 +106,8 @@ pub fn PackAOI(ao: s.AOI2D, viewer: int32, near: float64, far: float64) -> List<
 // Everything within a radius, id-sorted by AOI, so a networked "hit the first
 // three in range" picks the same three on every peer.
 pub fn PackRange(ao: s.AOI2D, x: float64, y: float64, radius: float64) -> List<float64> {
-    let ids: List<int32> = ao.QueryRadius(x, y, radius);
-    let out: List<float64> = List.New();
+    const ids: List<int32> = ao.QueryRadius(x, y, radius);
+    const out: List<float64> = List.New();
     var i: int32 = 0;
     while (i < ids.Len()) {
         out.Push(ids.Get(i) as float64);

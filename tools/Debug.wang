@@ -9,18 +9,18 @@ fn main() {
 }
 
 fn Rest() {
-    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    const w: p.World = p.NewWorldGravity(0.0, -9.81);
     w.AddGround(0.0, 50.0);
-    let b: int32 = w.AddCircle(0.0, 6.0, 0.5, 1.0);
+    const b: int32 = w.AddCircle(0.0, 6.0, 0.5, 1.0);
     var i: int32 = 0;
     while (i < 600) { w.StepFixed(); i += 1; }
     Io.Println("rest y=" + ToString(w.PosY(b)) + " vy=" + ToString(w.VelY(b)) + " contacts=" + ToString(w.ContactCount()));
 }
 
 fn Slide() {
-    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    const w: p.World = p.NewWorldGravity(0.0, -9.81);
     w.AddGround(0.0, 50.0);
-    let b: int32 = w.AddBox(0.0, 0.3, 0.5, 0.25, 1.0);
+    const b: int32 = w.AddBox(0.0, 0.3, 0.5, 0.25, 1.0);
     w.SetBodyFriction(b, 0.9);
     w.SetVelocity(b, 8.0, 0.0);
     var i: int32 = 0;
@@ -30,7 +30,7 @@ fn Slide() {
         + " y=" + ToString(w.PosY(b)) + " contacts=" + ToString(w.ContactCount()));
         var q: int32 = 0;
         while (q < w.ContactCount()) {
-            let c: p.Contact = w.ContactAt(q);
+            const c: p.Contact = w.ContactAt(q);
             Io.Println("   c a=" + ToString(c.A) + " b=" + ToString(c.B) + " n=(" + ToString(c.NX) + "," + ToString(c.NY)
             + ") d=" + ToString(c.Depth) + " p=(" + ToString(c.PX) + "," + ToString(c.PY) + ")");
             q += 1;
@@ -43,9 +43,9 @@ fn Slide() {
 }
 
 fn Stack() {
-    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    const w: p.World = p.NewWorldGravity(0.0, -9.81);
     w.AddGround(0.0, 50.0);
-    let top: int32 = p.SpawnStack(w, 0.0, 0.0, 0.5, 0.25, 5, 1.0);
+    const top: int32 = p.SpawnStack(w, 0.0, 0.0, 0.5, 0.25, 5, 1.0);
     var i: int32 = 0;
     while (i < 900) { w.StepFixed(); i += 1; }
     Io.Println("stack top y=" + ToString(w.PosY(top)) + " vx=" + ToString(w.VelX(top))
@@ -58,7 +58,7 @@ fn Stack() {
 }
 
 fn Grid() {
-    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    const w: p.World = p.NewWorldGravity(0.0, -9.81);
     w.AddGround(0.0, 200.0);
     var i: int32 = 0;
     while (i < 10) {
@@ -76,7 +76,7 @@ fn Grid() {
     var idx: int32 = 0;
     var q: int32 = 0;
     while (q < w.BodyCount()) {
-        let sp: float64 = Math.Abs(w.VelX(q)) + Math.Abs(w.VelY(q));
+        const sp: float64 = Math.Abs(w.VelX(q)) + Math.Abs(w.VelY(q));
         tot += sp;
         if (sp > mx) { mx = sp; idx = q; }
         q += 1;
@@ -91,7 +91,7 @@ fn Grid() {
 }
 
 fn Pyr() {
-    let w: p.World = p.NewWorldGravity(0.0, -9.81);
+    const w: p.World = p.NewWorldGravity(0.0, -9.81);
     w.AddGround(0.0, 50.0);
     p.SpawnPyramid(w, 0.0, 0.0, 0.4, 0.2, 4, 1.0);
     var i: int32 = 0;

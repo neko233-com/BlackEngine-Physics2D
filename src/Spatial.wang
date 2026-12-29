@@ -14,7 +14,7 @@
 //
 // Body ids must be dense (0..n-1) and stable for the lifetime of the index.
 
-pub let GRID_MAX_CELLS: int32 = 1048576;
+pub const GRID_MAX_CELLS: int32 = 1048576;
 
 pub class Grid2D {
     Cell: float64;
@@ -80,7 +80,7 @@ pub class Grid2D {
     // Pairs() scans the 3x3 neighbourhood. Bodies far larger than a cell (ground
     // slabs, walls) go to the Big list and are paired explicitly.
     pub fn Build() {
-        let n: int32 = self.Id.Len();
+        const n: int32 = self.Id.Len();
         self.Counts.Clear();
         self.Starts.Clear();
         self.Fill.Clear();
@@ -105,8 +105,8 @@ pub class Grid2D {
             if (self.Y0.Get(i) < miny) { miny = self.Y0.Get(i); }
             if (self.X1.Get(i) > maxx) { maxx = self.X1.Get(i); }
             if (self.Y1.Get(i) > maxy) { maxy = self.Y1.Get(i); }
-            let e: float64 = self.X1.Get(i) - self.X0.Get(i);
-            let eh: float64 = self.Y1.Get(i) - self.Y0.Get(i);
+            const e: float64 = self.X1.Get(i) - self.X0.Get(i);
+            const eh: float64 = self.Y1.Get(i) - self.Y0.Get(i);
             if (e > maxExtent) { maxExtent = e; }
             if (eh > maxExtent) { maxExtent = eh; }
             i += 1;
@@ -116,12 +116,12 @@ pub class Grid2D {
         if (cell < 0.0001) { cell = 0.0001; }
         // classify oversized bodies against the cell, then make the cell wide
         // enough that every remaining body fits inside one cell of its own
-        let limit: float64 = cell * self.BigFactor;
+        const limit: float64 = cell * self.BigFactor;
         var smallMax: float64 = 0.0;
         i = 0;
         while (i < n) {
-            let e: float64 = self.X1.Get(i) - self.X0.Get(i);
-            let eh: float64 = self.Y1.Get(i) - self.Y0.Get(i);
+            const e: float64 = self.X1.Get(i) - self.X0.Get(i);
+            const eh: float64 = self.Y1.Get(i) - self.Y0.Get(i);
             var ext: float64 = e;
             if (eh > ext) { ext = eh; }
             if (ext > limit) {
@@ -151,7 +151,7 @@ pub class Grid2D {
         self.Cols = cols;
         self.Rows = rows;
 
-        let cells: int32 = cols * rows;
+        const cells: int32 = cols * rows;
         var c: int32 = 0;
         while (c < cells) {
             self.Counts.Push(0);
@@ -164,9 +164,9 @@ pub class Grid2D {
         i = 0;
         while (i < n) {
             if (self.CellOf.Get(i) == -1 && self.IsBigSlot(i)) { i += 1; continue; }
-            let mx: float64 = (self.X0.Get(i) + self.X1.Get(i)) * 0.5;
-            let my: float64 = (self.Y0.Get(i) + self.Y1.Get(i)) * 0.5;
-            let ci: int32 = self.CellY(my) * cols + self.CellX(mx);
+            const mx: float64 = (self.X0.Get(i) + self.X1.Get(i)) * 0.5;
+            const my: float64 = (self.Y0.Get(i) + self.Y1.Get(i)) * 0.5;
+            const ci: int32 = self.CellY(my) * cols + self.CellX(mx);
             self.CellOf.Set(i, ci);
             self.Counts.Set(ci, self.Counts.Get(ci) + 1);
             i += 1;
@@ -184,8 +184,8 @@ pub class Grid2D {
         var m: int32 = 0;
         while (m < n) {
             if (!self.IsBigSlot(m)) {
-                let ex: float64 = self.X1.Get(m) - self.X0.Get(m);
-                let ey: float64 = self.Y1.Get(m) - self.Y0.Get(m);
+                const ex: float64 = self.X1.Get(m) - self.X0.Get(m);
+                const ey: float64 = self.Y1.Get(m) - self.Y0.Get(m);
                 if (ex > maxSmall) { maxSmall = ex; }
                 if (ey > maxSmall) { maxSmall = ey; }
             }
@@ -206,9 +206,9 @@ pub class Grid2D {
         }
         i = 0;
         while (i < n) {
-            let ci: int32 = self.CellOf.Get(i);
+            const ci: int32 = self.CellOf.Get(i);
             if (ci < 0) { i += 1; continue; }
-            let at: int32 = self.Fill.Get(ci);
+            const at: int32 = self.Fill.Get(ci);
             self.Slots.Set(at, i);
             self.Fill.Set(ci, at + 1);
             i += 1;
@@ -253,18 +253,18 @@ pub class Grid2D {
         var u: int32 = 0;
         while (u < self.Used.Len()) {
             {
-                let c: int32 = self.Used.Get(u);
-                let cx: int32 = c % self.Cols;
-                let cy: int32 = c / self.Cols;
-                let s: int32 = self.Starts.Get(c);
-                let e: int32 = s + self.Counts.Get(c);
+                const c: int32 = self.Used.Get(u);
+                const cx: int32 = c % self.Cols;
+                const cy: int32 = c / self.Cols;
+                const s: int32 = self.Starts.Get(c);
+                const e: int32 = s + self.Counts.Get(c);
                 var i: int32 = s;
                 while (i < e) {
-                    let sa: int32 = self.Slots.Get(i);
+                    const sa: int32 = self.Slots.Get(i);
                     // own cell, later items only
                     var j: int32 = i + 1;
                     while (j < e) {
-                        let sb: int32 = self.Slots.Get(j);
+                        const sb: int32 = self.Slots.Get(j);
                         if (self.AabbHit(sa, sb)) {
                             self.PairBuf.Push(sa);
                             self.PairBuf.Push(sb);
@@ -289,7 +289,7 @@ pub class Grid2D {
         // oversized bodies against every cell they overlap, then big-vs-big
         var b: int32 = 0;
         while (b < self.Big.Len()) {
-            let sa: int32 = self.Big.Get(b);
+            const sa: int32 = self.Big.Get(b);
             var cx0: int32 = self.CellX(self.X0.Get(sa)) - self.Pad;
             var cx1: int32 = self.CellX(self.X1.Get(sa)) + self.Pad;
             var cy0: int32 = self.CellY(self.Y0.Get(sa)) - self.Pad;
@@ -301,15 +301,15 @@ pub class Grid2D {
             // occupied cells only, in the same ascending order the full scan used
             var u: int32 = 0;
             while (u < self.Used.Len()) {
-                let ci: int32 = self.Used.Get(u);
-                let xx: int32 = ci % self.Cols;
-                let yy: int32 = ci / self.Cols;
+                const ci: int32 = self.Used.Get(u);
+                const xx: int32 = ci % self.Cols;
+                const yy: int32 = ci / self.Cols;
                 if (xx >= cx0 && xx <= cx1 && yy >= cy0 && yy <= cy1) {
-                    let s: int32 = self.Starts.Get(ci);
-                    let e: int32 = s + self.Counts.Get(ci);
+                    const s: int32 = self.Starts.Get(ci);
+                    const e: int32 = s + self.Counts.Get(ci);
                     var i: int32 = s;
                     while (i < e) {
-                        let sb: int32 = self.Slots.Get(i);
+                        const sb: int32 = self.Slots.Get(i);
                         if (sb != sa && self.AabbHit(sa, sb)) {
                             self.PairBuf.Push(sa);
                             self.PairBuf.Push(sb);
@@ -321,7 +321,7 @@ pub class Grid2D {
             }
             var b2: int32 = b + 1;
             while (b2 < self.Big.Len()) {
-                let sb: int32 = self.Big.Get(b2);
+                const sb: int32 = self.Big.Get(b2);
                 if (self.AabbHit(sa, sb)) {
                     self.PairBuf.Push(sa);
                     self.PairBuf.Push(sb);
@@ -330,7 +330,7 @@ pub class Grid2D {
             }
             b += 1;
         }
-        let out: List<int32> = List.New();
+        const out: List<int32> = List.New();
         var k2: int32 = 0;
         while (k2 < self.PairBuf.Len()) {
             out.Push(self.PairBuf.Get(k2));
@@ -340,12 +340,12 @@ pub class Grid2D {
     }
 
     fn PairCell(sa: int32, cy: int32, cx: int32) {
-        let ci: int32 = cy * self.Cols + cx;
-        let s: int32 = self.Starts.Get(ci);
-        let e: int32 = s + self.Counts.Get(ci);
+        const ci: int32 = cy * self.Cols + cx;
+        const s: int32 = self.Starts.Get(ci);
+        const e: int32 = s + self.Counts.Get(ci);
         var j: int32 = s;
         while (j < e) {
-            let sb: int32 = self.Slots.Get(j);
+            const sb: int32 = self.Slots.Get(j);
             if (self.AabbHit(sa, sb)) {
                 self.PairBuf.Push(sa);
                 self.PairBuf.Push(sb);
@@ -365,21 +365,21 @@ pub class Grid2D {
     // Body ids whose AABB overlaps the rect, in cell order then big order.
     pub fn QueryRect(minx: float64, miny: float64, maxx: float64, maxy: float64) -> List<int32> {
         self.Stamp += 1;
-        let out: List<int32> = List.New();
-        let cx0: int32 = self.CellX(minx);
-        let cx1: int32 = self.CellX(maxx);
-        let cy0: int32 = self.CellY(miny);
-        let cy1: int32 = self.CellY(maxy);
+        const out: List<int32> = List.New();
+        const cx0: int32 = self.CellX(minx);
+        const cx1: int32 = self.CellX(maxx);
+        const cy0: int32 = self.CellY(miny);
+        const cy1: int32 = self.CellY(maxy);
         var yy: int32 = cy0;
         while (yy <= cy1) {
             var xx: int32 = cx0;
             while (xx <= cx1) {
-                let ci: int32 = yy * self.Cols + xx;
-                let s: int32 = self.Starts.Get(ci);
-                let e: int32 = s + self.Counts.Get(ci);
+                const ci: int32 = yy * self.Cols + xx;
+                const s: int32 = self.Starts.Get(ci);
+                const e: int32 = s + self.Counts.Get(ci);
                 var i: int32 = s;
                 while (i < e) {
-                    let sl: int32 = self.Slots.Get(i);
+                    const sl: int32 = self.Slots.Get(i);
                     if (self.X0.Get(sl) <= maxx && self.X1.Get(sl) >= minx && self.Y0.Get(sl) <= maxy && self.Y1.Get(sl) >= miny) {
                         if (self.Touch(self.Id.Get(sl))) { out.Push(self.Id.Get(sl)); }
                     }
@@ -391,7 +391,7 @@ pub class Grid2D {
         }
         var b: int32 = 0;
         while (b < self.Big.Len()) {
-            let sl: int32 = self.Big.Get(b);
+            const sl: int32 = self.Big.Get(b);
             if (self.X0.Get(sl) <= maxx && self.X1.Get(sl) >= minx && self.Y0.Get(sl) <= maxy && self.Y1.Get(sl) >= miny) {
                 if (self.Touch(self.Id.Get(sl))) { out.Push(self.Id.Get(sl)); }
             }
@@ -402,22 +402,22 @@ pub class Grid2D {
 
     pub fn QueryCircle(x: float64, y: float64, r: float64) -> List<int32> {
         self.Stamp += 1;
-        let out: List<int32> = List.New();
-        let r2: float64 = r * r;
-        let cx0: int32 = self.CellX(x - r);
-        let cx1: int32 = self.CellX(x + r);
-        let cy0: int32 = self.CellY(y - r);
-        let cy1: int32 = self.CellY(y + r);
+        const out: List<int32> = List.New();
+        const r2: float64 = r * r;
+        const cx0: int32 = self.CellX(x - r);
+        const cx1: int32 = self.CellX(x + r);
+        const cy0: int32 = self.CellY(y - r);
+        const cy1: int32 = self.CellY(y + r);
         var yy: int32 = cy0;
         while (yy <= cy1) {
             var xx: int32 = cx0;
             while (xx <= cx1) {
-                let ci: int32 = yy * self.Cols + xx;
-                let s: int32 = self.Starts.Get(ci);
-                let e: int32 = s + self.Counts.Get(ci);
+                const ci: int32 = yy * self.Cols + xx;
+                const s: int32 = self.Starts.Get(ci);
+                const e: int32 = s + self.Counts.Get(ci);
                 var i: int32 = s;
                 while (i < e) {
-                    let sl: int32 = self.Slots.Get(i);
+                    const sl: int32 = self.Slots.Get(i);
                     if (self.AabbNear(sl, x, y, r2)) {
                         if (self.Touch(self.Id.Get(sl))) { out.Push(self.Id.Get(sl)); }
                     }
@@ -429,7 +429,7 @@ pub class Grid2D {
         }
         var b: int32 = 0;
         while (b < self.Big.Len()) {
-            let sl: int32 = self.Big.Get(b);
+            const sl: int32 = self.Big.Get(b);
             if (self.AabbNear(sl, x, y, r2)) {
                 if (self.Touch(self.Id.Get(sl))) { out.Push(self.Id.Get(sl)); }
             }
@@ -520,7 +520,7 @@ pub class QuadTree2D {
         self.IX1.Clear();
         self.IY1.Clear();
         self.IId.Clear();
-        let half: float64 = size * 0.5;
+        const half: float64 = size * 0.5;
         self.PushNode(0, minx + half, miny + half, half);
     }
 
@@ -538,7 +538,7 @@ pub class QuadTree2D {
     }
 
     pub fn Insert(id: int32, x0: float64, y0: float64, x1: float64, y1: float64) {
-        let slot: int32 = self.IX0.Len();
+        const slot: int32 = self.IX0.Len();
         self.IX0.Push(x0);
         self.IY0.Push(y0);
         self.IX1.Push(x1);
@@ -547,14 +547,14 @@ pub class QuadTree2D {
         var node: int32 = 0;
         while (true) {
             if (self.NDepth.Get(node) >= self.MaxDepth) { break; }
-            let q: int32 = self.QuadOf(node, x0, y0, x1, y1);
+            const q: int32 = self.QuadOf(node, x0, y0, x1, y1);
             if (q < 0) { break; }
             if (self.NChild.Get(node * 4 + q) < 0) {
                 self.Split(node);
             }
             node = self.NChild.Get(node * 4 + q);
         }
-        let bucket: List<int32> = self.NBucket.Get(node);
+        const bucket: List<int32> = self.NBucket.Get(node);
         bucket.Push(slot);
         // Redistribute only on the first overflow of an unsplit node: once split,
         // items that do not fit below stay here, so redoing it every insert is O(n^2).
@@ -567,17 +567,17 @@ pub class QuadTree2D {
 
     fn Split(node: int32) {
         if (self.NChild.Get(node * 4) >= 0) { return; }
-        let half: float64 = self.NHalf.Get(node) * 0.5;
-        let cx: float64 = self.NCx.Get(node);
-        let cy: float64 = self.NCy.Get(node);
-        let depth: int32 = self.NDepth.Get(node) + 1;
+        const half: float64 = self.NHalf.Get(node) * 0.5;
+        const cx: float64 = self.NCx.Get(node);
+        const cy: float64 = self.NCy.Get(node);
+        const depth: int32 = self.NDepth.Get(node) + 1;
         var i: int32 = 0;
         while (i < 4) {
             var ocx: float64 = cx - half;
             if (i == 1 || i == 3) { ocx = cx + half; }
             var ocy: float64 = cy - half;
             if (i >= 2) { ocy = cy + half; }
-            let at: int32 = self.NDepth.Len();
+            const at: int32 = self.NDepth.Len();
             self.PushNode(depth, ocx, ocy, half);
             self.NChild.Set(node * 4 + i, at);
             i += 1;
@@ -586,14 +586,14 @@ pub class QuadTree2D {
 
     // Index of the child that fully contains the box, or -1 when it straddles.
     fn QuadOf(node: int32, x0: float64, y0: float64, x1: float64, y1: float64) -> int32 {
-        let q: int32 = self.QuadOfChild(node, x0, y0, x1, y1);
+        const q: int32 = self.QuadOfChild(node, x0, y0, x1, y1);
         return q;
     }
 
     fn QuadOfChild(node: int32, x0: float64, y0: float64, x1: float64, y1: float64) -> int32 {
-        let half: float64 = self.NHalf.Get(node) * 0.5;
-        let cx: float64 = self.NCx.Get(node);
-        let cy: float64 = self.NCy.Get(node);
+        const half: float64 = self.NHalf.Get(node) * 0.5;
+        const cx: float64 = self.NCx.Get(node);
+        const cy: float64 = self.NCy.Get(node);
         var i: int32 = 0;
         while (i < 4) {
             var ox: float64 = cx - half;
@@ -609,15 +609,15 @@ pub class QuadTree2D {
     }
 
     fn Redistribute(node: int32) {
-        let bucket: List<int32> = self.NBucket.Get(node);
-        let keep: List<int32> = List.New();
+        const bucket: List<int32> = self.NBucket.Get(node);
+        const keep: List<int32> = List.New();
         var i: int32 = 0;
         while (i < bucket.Len()) {
-            let slot: int32 = bucket.Get(i);
-            let q: int32 = self.QuadOfChild(node, self.IX0.Get(slot), self.IY0.Get(slot), self.IX1.Get(slot), self.IY1.Get(slot));
+            const slot: int32 = bucket.Get(i);
+            const q: int32 = self.QuadOfChild(node, self.IX0.Get(slot), self.IY0.Get(slot), self.IX1.Get(slot), self.IY1.Get(slot));
             if (q >= 0) {
-                let child: int32 = self.NChild.Get(node * 4 + q);
-                let cb: List<int32> = self.NBucket.Get(child);
+                const child: int32 = self.NChild.Get(node * 4 + q);
+                const cb: List<int32> = self.NBucket.Get(child);
                 cb.Push(slot);
             } else {
                 keep.Push(slot);
@@ -637,7 +637,7 @@ pub class QuadTree2D {
     pub fn QueryRect(minx: float64, miny: float64, maxx: float64, maxy: float64) -> List<int32> {
         self.Buf.Clear();
         self.WalkRect(0, minx, miny, maxx, maxy);
-        let out: List<int32> = List.New();
+        const out: List<int32> = List.New();
         var i: int32 = 0;
         while (i < self.Buf.Len()) {
             out.Push(self.Buf.Get(i));
@@ -647,14 +647,14 @@ pub class QuadTree2D {
     }
 
     fn WalkRect(node: int32, minx: float64, miny: float64, maxx: float64, maxy: float64) {
-        let cx: float64 = self.NCx.Get(node);
-        let cy: float64 = self.NCy.Get(node);
-        let h: float64 = self.NHalf.Get(node);
+        const cx: float64 = self.NCx.Get(node);
+        const cy: float64 = self.NCy.Get(node);
+        const h: float64 = self.NHalf.Get(node);
         if (cx - h > maxx || cx + h < minx || cy - h > maxy || cy + h < miny) { return; }
-        let bucket: List<int32> = self.NBucket.Get(node);
+        const bucket: List<int32> = self.NBucket.Get(node);
         var i: int32 = 0;
         while (i < bucket.Len()) {
-            let slot: int32 = bucket.Get(i);
+            const slot: int32 = bucket.Get(i);
             if (self.IX0.Get(slot) <= maxx && self.IX1.Get(slot) >= minx && self.IY0.Get(slot) <= maxy && self.IY1.Get(slot) >= miny) {
                 self.Buf.Push(self.IId.Get(slot));
             }
@@ -662,7 +662,7 @@ pub class QuadTree2D {
         }
         var c: int32 = 0;
         while (c < 4) {
-            let child: int32 = self.NChild.Get(node * 4 + c);
+            const child: int32 = self.NChild.Get(node * 4 + c);
             if (child >= 0) { self.WalkRect(child, minx, miny, maxx, maxy); }
             c += 1;
         }
@@ -677,15 +677,15 @@ pub class QuadTree2D {
     // k nearest item ids by AABB centre distance; ties break on id, so the
     // result is stable across peers.
     pub fn Nearest(x: float64, y: float64, k: int32) -> List<int32> {
-        let out: List<int32> = List.New();
+        const out: List<int32> = List.New();
         if (k <= 0) { return out; }
         self.BestD.Clear();
         self.BestI.Clear();
         var i: int32 = 0;
         while (i < self.IId.Len()) {
-            let cx: float64 = (self.IX0.Get(i) + self.IX1.Get(i)) * 0.5;
-            let cy: float64 = (self.IY0.Get(i) + self.IY1.Get(i)) * 0.5;
-            let d: float64 = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+            const cx: float64 = (self.IX0.Get(i) + self.IX1.Get(i)) * 0.5;
+            const cy: float64 = (self.IY0.Get(i) + self.IY1.Get(i)) * 0.5;
+            const d: float64 = (cx - x) * (cx - x) + (cy - y) * (cy - y);
             if (self.BestD.Len() < k) {
                 self.BestD.Push(d);
                 self.BestI.Push(i);
@@ -706,12 +706,12 @@ pub class QuadTree2D {
     }
 
     fn SortBest() {
-        let d: List<float64> = self.BestD;
-        let ids: List<int32> = self.BestI;
+        const d: List<float64> = self.BestD;
+        const ids: List<int32> = self.BestI;
         var i: int32 = 1;
         while (i < d.Len()) {
-            let kd: float64 = d.Get(i);
-            let ki: int32 = ids.Get(i);
+            const kd: float64 = d.Get(i);
+            const ki: int32 = ids.Get(i);
             var j: int32 = i - 1;
             while (j >= 0) {
                 if (d.Get(j) <= kd) { break; }
@@ -730,7 +730,7 @@ pub class QuadTree2D {
 }
 
 pub fn NewQuadTree2D(minx: float64, miny: float64, size: float64, maxDepth: int32, cap: int32) -> QuadTree2D {
-    let t: QuadTree2D = new QuadTree2D {
+    const t: QuadTree2D = new QuadTree2D {
         MinX: minx, MinY: miny, Size: size, MaxDepth: maxDepth, Cap: cap,
         NDepth: List.New(), NCx: List.New(), NCy: List.New(), NHalf: List.New(),
         NChild: List.New(), NBucket: List.New(),

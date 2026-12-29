@@ -4,12 +4,12 @@ import "../src/AOI.wang" as s;
 
 @Test
 fn PackTransformsCoversEveryBody() {
-    let w: p.World = p.NewWorld();
+    const w: p.World = p.NewWorld();
     w.AddGround(0.0, 10.0);
     w.AddCircle(0.0, 3.0, 0.3, 1.0);
     var i: int32 = 0;
     while (i < 180) { w.StepFixed(); i += 1; }
-    let t: List<float64> = a.PackTransforms(w);
+    const t: List<float64> = a.PackTransforms(w);
     Assert(t.Len() == w.BodyCount() * a.STRIDE_TRANSFORM);
     Assert(a.TransformCount(w) == t.Len());
     // body 1 is the circle: x, y at 5 and 6
@@ -18,22 +18,22 @@ fn PackTransformsCoversEveryBody() {
 
 @Test
 fn PackTransformsFlagsGroundAsStatic() {
-    let w: p.World = p.NewWorld();
+    const w: p.World = p.NewWorld();
     w.AddGround(0.0, 10.0);
-    let t: List<float64> = a.PackTransforms(w);
+    const t: List<float64> = a.PackTransforms(w);
     Assert(t.Get(4) == 1.0);
 }
 
 @Test
 fn PackImpactsReportsLandingNotResting() {
-    let w: p.World = p.NewWorld();
+    const w: p.World = p.NewWorld();
     w.AddGround(0.0, 10.0);
     w.AddCircle(0.0, 4.0, 0.3, 1.0);
     var seen: int32 = 0;
     var i: int32 = 0;
     while (i < 150) {
         w.StepFixed();
-        let n: int32 = a.ImpactCount(a.PackImpacts(w, 0.5));
+        const n: int32 = a.ImpactCount(a.PackImpacts(w, 0.5));
         if (n > seen) { seen = n; }
         i += 1;
     }
@@ -45,7 +45,7 @@ fn PackImpactsReportsLandingNotResting() {
 
 @Test
 fn PackVelocitiesMatchesBodyCount() {
-    let w: p.World = p.NewWorld();
+    const w: p.World = p.NewWorld();
     w.AddGround(0.0, 10.0);
     w.AddCircle(0.0, 3.0, 0.3, 1.0);
     Assert(a.PackVelocities(w).Len() == w.BodyCount() * a.STRIDE_VELOCITY);
@@ -53,10 +53,10 @@ fn PackVelocitiesMatchesBodyCount() {
 
 @Test
 fn ApplyBroadphaseFromConfigStillProducesContacts() {
-    let w: p.World = p.NewWorld();
+    const w: p.World = p.NewWorld();
     w.AddGround(0.0, 50.0);
     a.ApplyBroadphase(w, p.BROAD_GRID, 1.0);
-    let b: int32 = w.AddBox(0.0, 3.0, 0.5, 0.5, 1.0);
+    const b: int32 = w.AddBox(0.0, 3.0, 0.5, 0.5, 1.0);
     var i: int32 = 0;
     while (i < 240) {
         w.StepFixed();
@@ -68,20 +68,20 @@ fn ApplyBroadphaseFromConfigStillProducesContacts() {
 
 @Test
 fn PackAoiGivesIdLodPairs() {
-    let ao: s.AOI2D = s.NewAOI2D(4.0);
+    const ao: s.AOI2D = s.NewAOI2D(4.0);
     ao.AddEntity(10, 1.0, 0.0, 0.4);
     ao.AddEntity(11, 6.0, 0.0, 0.4);
     ao.AddEntity(12, 40.0, 0.0, 0.4);
     ao.BuildEntities();
-    let v: int32 = ao.AddViewer(0.0, 0.0, 20.0);
+    const v: int32 = ao.AddViewer(0.0, 0.0, 20.0);
     ao.UpdateAll();
-    let view: List<float64> = a.PackAOI(ao, v, 4.0, 10.0);
+    const view: List<float64> = a.PackAOI(ao, v, 4.0, 10.0);
     Assert(a.AoiViewCount(view) == ao.VisibleCount(v));
     Assert(a.AoiViewCount(view) == 2);
     var i: int32 = 0;
     while (i < a.AoiViewCount(view)) {
-        let id: int32 = view.Get(i * a.STRIDE_AOI_VIEW) as int32;
-        let lod: int32 = view.Get(i * a.STRIDE_AOI_VIEW + 1) as int32;
+        const id: int32 = view.Get(i * a.STRIDE_AOI_VIEW) as int32;
+        const lod: int32 = view.Get(i * a.STRIDE_AOI_VIEW + 1) as int32;
         if (id == 10) { Assert(lod == 2); }
         if (id == 11) { Assert(lod == 1); }
         i += 1;
@@ -90,13 +90,13 @@ fn PackAoiGivesIdLodPairs() {
 
 @Test
 fn PackRangeIsSortedAndInsideRadius() {
-    let ao: s.AOI2D = s.NewAOI2D(4.0);
+    const ao: s.AOI2D = s.NewAOI2D(4.0);
     ao.AddEntity(7, 2.0, 0.0, 0.4);
     ao.AddEntity(3, -2.0, 0.0, 0.4);
     ao.AddEntity(5, 0.0, 3.0, 0.4);
     ao.AddEntity(9, 30.0, 0.0, 0.4);
     ao.BuildEntities();
-    let ids: List<float64> = a.PackRange(ao, 0.0, 0.0, 5.0);
+    const ids: List<float64> = a.PackRange(ao, 0.0, 0.0, 5.0);
     Assert(a.RangeCount(ids) == 3);
     Assert(ids.Get(0) == 3.0);
     Assert(ids.Get(1) == 5.0);

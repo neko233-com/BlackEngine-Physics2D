@@ -15,23 +15,23 @@
 
 import "./Spatial.wang" as sg;
 
-pub let BROAD_SAP: int32 = 0;    // sweep and prune on X (default)
-pub let BROAD_GRID: int32 = 1;   // uniform grid: wins past ~2k bodies
+pub const BROAD_SAP: int32 = 0;    // sweep and prune on X (default)
+pub const BROAD_GRID: int32 = 1;   // uniform grid: wins past ~2k bodies
 
-pub let SHAPE_CIRCLE: int32 = 0;
-pub let SHAPE_BOX: int32 = 1;
+pub const SHAPE_CIRCLE: int32 = 0;
+pub const SHAPE_BOX: int32 = 1;
 
 // Solver tuning that actually matters for game feel.
-pub let SLOP: float64 = 0.005;          // allowed penetration before we push out
-pub let CORRECTION: float64 = 0.35;     // percent of penetration resolved per step
-pub let REST_THRESHOLD: float64 = 0.6;  // below this closing speed, bounce = 0
-pub let SLEEP_LINEAR: float64 = 0.35;   // > gravity step + solver noise
-pub let SLEEP_ANGULAR: float64 = 0.2;
-pub let SLEEP_TIME: float64 = 0.6;
-pub let SLEEP_MOVE: float64 = 0.08;     // total travel over SLEEP_TIME that still counts as resting
-pub let MAX_SPEED: float64 = 120.0;
-pub let MAX_ANGVEL: float64 = 40.0;
-pub let WAKE_SPEED: float64 = 0.6;      // impact speed that wakes a sleeping body
+pub const SLOP: float64 = 0.005;          // allowed penetration before we push out
+pub const CORRECTION: float64 = 0.35;     // percent of penetration resolved per step
+pub const REST_THRESHOLD: float64 = 0.6;  // below this closing speed, bounce = 0
+pub const SLEEP_LINEAR: float64 = 0.35;   // > gravity step + solver noise
+pub const SLEEP_ANGULAR: float64 = 0.2;
+pub const SLEEP_TIME: float64 = 0.6;
+pub const SLEEP_MOVE: float64 = 0.08;     // total travel over SLEEP_TIME that still counts as resting
+pub const MAX_SPEED: float64 = 120.0;
+pub const MAX_ANGVEL: float64 = 40.0;
+pub const WAKE_SPEED: float64 = 0.6;      // impact speed that wakes a sleeping body
 
 pub class Body {
     X: float64;
@@ -173,8 +173,8 @@ pub class Body {
         var sy: float64 = 1.0;
         if (i == 0 || i == 3) { sx = -1.0; }
         if (i >= 2) { sy = 1.0; } else { sy = -1.0; }
-        let lx: float64 = sx * self.HX;
-        let ly: float64 = sy * self.HY;
+        const lx: float64 = sx * self.HX;
+        const ly: float64 = sy * self.HY;
         return self.X + lx * self.CA - ly * self.SA;
     }
 
@@ -183,8 +183,8 @@ pub class Body {
         var sy: float64 = 1.0;
         if (i == 0 || i == 3) { sx = -1.0; }
         if (i >= 2) { sy = 1.0; } else { sy = -1.0; }
-        let lx: float64 = sx * self.HX;
-        let ly: float64 = sy * self.HY;
+        const lx: float64 = sx * self.HX;
+        const ly: float64 = sy * self.HY;
         return self.Y + lx * self.SA + ly * self.CA;
     }
 
@@ -198,8 +198,8 @@ pub class Body {
             self.MaxY = self.Y + self.Radius;
             return;
         }
-        let ex: float64 = Math.Abs(self.CA) * self.HX + Math.Abs(self.SA) * self.HY;
-        let ey: float64 = Math.Abs(self.SA) * self.HX + Math.Abs(self.CA) * self.HY;
+        const ex: float64 = Math.Abs(self.CA) * self.HX + Math.Abs(self.SA) * self.HY;
+        const ey: float64 = Math.Abs(self.SA) * self.HX + Math.Abs(self.CA) * self.HY;
         self.MinX = self.X - ex;
         self.MaxX = self.X + ex;
         self.MinY = self.Y - ey;
@@ -208,16 +208,16 @@ pub class Body {
 
     fn ContainsPoint(x: float64, y: float64) -> bool {
         if (self.Shape == SHAPE_CIRCLE) {
-            let dx: float64 = x - self.X;
-            let dy: float64 = y - self.Y;
+            const dx: float64 = x - self.X;
+            const dy: float64 = y - self.Y;
             return dx * dx + dy * dy <= self.Radius * self.Radius;
         }
-        let c: float64 = Math.Cos(-self.Angle);
-        let s: float64 = Math.Sin(-self.Angle);
-        let dx: float64 = x - self.X;
-        let dy: float64 = y - self.Y;
-        let lx: float64 = dx * c - dy * s;
-        let ly: float64 = dx * s + dy * c;
+        const c: float64 = Math.Cos(-self.Angle);
+        const s: float64 = Math.Sin(-self.Angle);
+        const dx: float64 = x - self.X;
+        const dy: float64 = y - self.Y;
+        const lx: float64 = dx * c - dy * s;
+        const ly: float64 = dx * s + dy * c;
         return Math.Abs(lx) <= self.HX && Math.Abs(ly) <= self.HY;
     }
 }
@@ -318,7 +318,7 @@ pub class World {
     fn WakeAll() {
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             b.Wake();
             i += 1;
         }
@@ -329,7 +329,7 @@ pub class World {
     }
 
     fn AddCircle(x: float64, y: float64, r: float64, mass: float64) -> int32 {
-        let b: Body = new Body {
+        const b: Body = new Body {
             X: x, Y: y, VX: 0.0, VY: 0.0, Angle: 0.0, AngVel: 0.0,
             Mass: 0.0, InvMass: 0.0, Inertia: 0.0, InvInertia: 0.0,
             Shape: SHAPE_CIRCLE, Radius: r, HX: r, HY: r,
@@ -346,7 +346,7 @@ pub class World {
     }
 
     fn AddBox(x: float64, y: float64, hx: float64, hy: float64, mass: float64) -> int32 {
-        let b: Body = new Body {
+        const b: Body = new Body {
             X: x, Y: y, VX: 0.0, VY: 0.0, Angle: 0.0, AngVel: 0.0,
             Mass: 0.0, InvMass: 0.0, Inertia: 0.0, InvInertia: 0.0,
             Shape: SHAPE_BOX, Radius: 0.0, HX: hx, HY: hy,
@@ -363,7 +363,7 @@ pub class World {
     }
 
     fn AddGround(y: float64, halfWidth: float64) -> int32 {
-        let id: int32 = self.AddBox(0.0, y - 0.5, halfWidth, 0.5, 0.0);
+        const id: int32 = self.AddBox(0.0, y - 0.5, halfWidth, 0.5, 0.0);
         self.Bodies.Get(id).MakeStatic();
         self.Bodies.Get(id).Friction = 0.8;
         self.Bodies.Get(id).Restitution = 0.1;
@@ -388,25 +388,25 @@ pub class World {
 
     fn SetTag(id: int32, tag: int32) { self.Bodies.Get(id).Tag = tag; }
     fn SetVelocity(id: int32, vx: float64, vy: float64) {
-        let b: Body = self.Bodies.Get(id);
+        const b: Body = self.Bodies.Get(id);
         b.VX = vx;
         b.VY = vy;
         b.Wake();
     }
     fn SetAngularVelocity(id: int32, w: float64) {
-        let b: Body = self.Bodies.Get(id);
+        const b: Body = self.Bodies.Get(id);
         b.AngVel = w;
         b.Wake();
     }
     fn SetPosition(id: int32, x: float64, y: float64) {
-        let b: Body = self.Bodies.Get(id);
+        const b: Body = self.Bodies.Get(id);
         b.X = x;
         b.Y = y;
         b.UpdateAabb();
         b.Wake();
     }
     fn SetAngle(id: int32, a: float64) {
-        let b: Body = self.Bodies.Get(id);
+        const b: Body = self.Bodies.Get(id);
         b.Angle = a;
         b.UpdateAabb();
         b.Wake();
@@ -414,7 +414,7 @@ pub class World {
     // Raw sleep flag, for snapshot restore: Wake() would clear SleepTimer and a
     // restored-at-rest body would need SLEEP_TIME again before it slept.
     fn SetSleepState(id: int32, sleeping: bool, timer: float64) {
-        let b: Body = self.Bodies.Get(id);
+        const b: Body = self.Bodies.Get(id);
         b.Sleeping = sleeping;
         b.SleepTimer = timer;
         b.LastX = b.X;
@@ -433,7 +433,7 @@ pub class World {
     }
 
     fn RemoveAt(id: int32) {
-        let b: Body = self.Bodies.Get(id);
+        const b: Body = self.Bodies.Get(id);
         b.Alive = false;
         b.MakeStatic();
         b.Radius = 0.0;
@@ -450,8 +450,8 @@ pub class World {
     }
 
     fn ContactAt(i: int32) -> Contact {
-        let c: Contact = self.Contacts.Get(i);
-        let out: Contact = new Contact {
+        const c: Contact = self.Contacts.Get(i);
+        const out: Contact = new Contact {
             A: c.A, B: c.B, NX: c.NX, NY: c.NY, Depth: c.Depth,
             PX: c.PX, PY: c.PY, Impact: c.Impact,
             RAX: c.RAX, RAY: c.RAY, RBX: c.RBX, RBY: c.RBY, KN: c.KN, KT: c.KT
@@ -460,7 +460,7 @@ pub class World {
     }
 
     fn AddJoint(a: int32, b: int32, length: float64, stiffness: float64) {
-        let j: Joint = new Joint { A: a, B: b, Length: length, Stiffness: stiffness, Feedback: 0.0 };
+        const j: Joint = new Joint { A: a, B: b, Length: length, Stiffness: stiffness, Feedback: 0.0 };
         self.Joints.Push(j);
     }
 
@@ -485,7 +485,7 @@ pub class World {
     }
 
     fn StepFixed() {
-        let dt: float64 = self.FixedDt;
+        const dt: float64 = self.FixedDt;
         self.Contacts.Clear();
         self.Integrate(dt);
         self.Broadphase();
@@ -498,21 +498,21 @@ pub class World {
     fn Integrate(dt: float64) {
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             if (b.Alive && !b.Static && !b.Sleeping) {
                 b.VX += self.GravityX * b.GravityScale * dt;
                 b.VY += self.GravityY * b.GravityScale * dt;
                 if (b.LinearDamping > 0.0) {
-                    let k: float64 = 1.0 / (1.0 + dt * b.LinearDamping);
+                    const k: float64 = 1.0 / (1.0 + dt * b.LinearDamping);
                     b.VX *= k;
                     b.VY *= k;
                 }
                 if (b.AngularDamping > 0.0) {
                     b.AngVel *= 1.0 / (1.0 + dt * b.AngularDamping);
                 }
-                let sp: float64 = b.Speed();
+                const sp: float64 = b.Speed();
                 if (sp > MAX_SPEED) {
-                    let s: float64 = MAX_SPEED / sp;
+                    const s: float64 = MAX_SPEED / sp;
                     b.VX *= s;
                     b.VY *= s;
                 }
@@ -541,7 +541,7 @@ pub class World {
         self.SortedX.Clear();
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             if (b.Alive) {
                 self.Order.Push(i);
                 self.SortedX.Push(b.MinX);
@@ -549,15 +549,15 @@ pub class World {
             i += 1;
         }
         self.SortByMinX();
-        let n: int32 = self.Order.Len();
+        const n: int32 = self.Order.Len();
         var a: int32 = 0;
         while (a < n) {
-            let ia: int32 = self.Order.Get(a);
-            let ba: Body = self.Bodies.Get(ia);
+            const ia: int32 = self.Order.Get(a);
+            const ba: Body = self.Bodies.Get(ia);
             var b: int32 = a + 1;
             while (b < n) {
-                let ib: int32 = self.Order.Get(b);
-                let bb: Body = self.Bodies.Get(ib);
+                const ib: int32 = self.Order.Get(b);
+                const bb: Body = self.Bodies.Get(ib);
                 if (bb.MinX > ba.MaxX) { break; }
                 if (ba.MaxY < bb.MinY || bb.MaxY < ba.MinY) {
                     b += 1;
@@ -582,20 +582,20 @@ pub class World {
         self.BroadGrid.Clear();
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             if (b.Alive) {
                 self.BroadGrid.Add(i, b.MinX, b.MinY, b.MaxX, b.MaxY);
             }
             i += 1;
         }
         self.BroadGrid.Build();
-        let pairs: List<int32> = self.BroadGrid.Pairs();
+        const pairs: List<int32> = self.BroadGrid.Pairs();
         var k: int32 = 0;
         while (k + 1 < pairs.Len()) {
-            let ia: int32 = self.BroadGrid.SlotIdAt(pairs.Get(k));
-            let ib: int32 = self.BroadGrid.SlotIdAt(pairs.Get(k + 1));
-            let ba: Body = self.Bodies.Get(ia);
-            let bb: Body = self.Bodies.Get(ib);
+            const ia: int32 = self.BroadGrid.SlotIdAt(pairs.Get(k));
+            const ib: int32 = self.BroadGrid.SlotIdAt(pairs.Get(k + 1));
+            const ba: Body = self.Bodies.Get(ia);
+            const bb: Body = self.Bodies.Get(ib);
             if (!ba.Static || !bb.Static) {
                 if (!(ba.Sleeping && bb.Sleeping)) {
                     self.NarrowPhase(ia, ib);
@@ -608,8 +608,8 @@ pub class World {
     fn SortByMinX() {
         var i: int32 = 1;
         while (i < self.Order.Len()) {
-            let keyId: int32 = self.Order.Get(i);
-            let keyX: float64 = self.SortedX.Get(i);
+            const keyId: int32 = self.Order.Get(i);
+            const keyX: float64 = self.SortedX.Get(i);
             var j: int32 = i - 1;
             while (j >= 0) {
                 if (self.SortedX.Get(j) <= keyX) { break; }
@@ -624,13 +624,13 @@ pub class World {
     }
 
     fn PushContact(a: int32, b: int32, nx: float64, ny: float64, depth: float64, px: float64, py: float64) {
-        let c: Contact = new Contact {
+        const c: Contact = new Contact {
             A: a, B: b, NX: nx, NY: ny, Depth: depth, PX: px, PY: py, Impact: 0.0,
             RAX: 0.0, RAY: 0.0, RBX: 0.0, RBY: 0.0, KN: 0.0, KT: 0.0
         };
         self.Contacts.Push(c);
-        let ba: Body = self.Bodies.Get(a);
-        let bb: Body = self.Bodies.Get(b);
+        const ba: Body = self.Bodies.Get(a);
+        const bb: Body = self.Bodies.Get(b);
         // Only a fast neighbour wakes a sleeper. Waking on any contact makes a
         // settling stack never sleep (each box keeps nudging its neighbours).
         if (ba.Sleeping && !bb.Static && !bb.Sleeping && bb.Speed() > WAKE_SPEED) { ba.Wake(); }
@@ -638,8 +638,8 @@ pub class World {
     }
 
     fn NarrowPhase(a: int32, b: int32) {
-        let ba: Body = self.Bodies.Get(a);
-        let bb: Body = self.Bodies.Get(b);
+        const ba: Body = self.Bodies.Get(a);
+        const bb: Body = self.Bodies.Get(b);
         if (ba.Shape == SHAPE_CIRCLE && bb.Shape == SHAPE_CIRCLE) {
             self.CircleCircle(a, b);
             return;
@@ -656,38 +656,38 @@ pub class World {
     }
 
     fn CircleCircle(a: int32, b: int32) {
-        let ba: Body = self.Bodies.Get(a);
-        let bb: Body = self.Bodies.Get(b);
-        let dx: float64 = bb.X - ba.X;
-        let dy: float64 = bb.Y - ba.Y;
-        let rs: float64 = ba.Radius + bb.Radius;
-        let d2: float64 = dx * dx + dy * dy;
+        const ba: Body = self.Bodies.Get(a);
+        const bb: Body = self.Bodies.Get(b);
+        const dx: float64 = bb.X - ba.X;
+        const dy: float64 = bb.Y - ba.Y;
+        const rs: float64 = ba.Radius + bb.Radius;
+        const d2: float64 = dx * dx + dy * dy;
         if (d2 >= rs * rs) { return; }
-        let d: float64 = Math.Sqrt(d2);
+        const d: float64 = Math.Sqrt(d2);
         var nx: float64 = 1.0;
         var ny: float64 = 0.0;
         if (d > 0.00001) {
             nx = dx / d;
             ny = dy / d;
         }
-        let depth: float64 = rs - d;
-        let px: float64 = ba.X + nx * (ba.Radius - depth * 0.5);
-        let py: float64 = ba.Y + ny * (ba.Radius - depth * 0.5);
+        const depth: float64 = rs - d;
+        const px: float64 = ba.X + nx * (ba.Radius - depth * 0.5);
+        const py: float64 = ba.Y + ny * (ba.Radius - depth * 0.5);
         self.PushContact(a, b, nx, ny, depth, px, py);
     }
 
     // Circle vs oriented box. `flip` means the caller passed (circle, box) but
     // wants the contact stored as (box, circle) — the normal is negated.
     fn CircleBox(ci: int32, bi: int32, flip: bool) {
-        let cb: Body = self.Bodies.Get(ci);
-        let bx: Body = self.Bodies.Get(bi);
+        const cb: Body = self.Bodies.Get(ci);
+        const bx: Body = self.Bodies.Get(bi);
         // inverse rotation by -angle: cos(-a)=CA, sin(-a)=-SA
-        let c: float64 = bx.CA;
-        let s: float64 = -bx.SA;
-        let dx: float64 = cb.X - bx.X;
-        let dy: float64 = cb.Y - bx.Y;
-        let lx: float64 = dx * c - dy * s;
-        let ly: float64 = dx * s + dy * c;
+        const c: float64 = bx.CA;
+        const s: float64 = -bx.SA;
+        const dx: float64 = cb.X - bx.X;
+        const dy: float64 = cb.Y - bx.Y;
+        const lx: float64 = dx * c - dy * s;
+        const ly: float64 = dx * s + dy * c;
         var qx: float64 = lx;
         var qy: float64 = ly;
         if (qx > bx.HX) { qx = bx.HX; }
@@ -696,27 +696,27 @@ pub class World {
         if (qy < -bx.HY) { qy = -bx.HY; }
         var ddx: float64 = lx - qx;
         var ddy: float64 = ly - qy;
-        let d2: float64 = ddx * ddx + ddy * ddy;
+        const d2: float64 = ddx * ddx + ddy * ddy;
         if (d2 > cb.Radius * cb.Radius) { return; }
         var nx: float64 = 0.0;
         var ny: float64 = 0.0;
         var depth: float64 = 0.0;
         if (d2 > 0.0000001) {
-            let d: float64 = Math.Sqrt(d2);
-            let nlx: float64 = ddx / d;
-            let nly: float64 = ddy / d;
+            const d: float64 = Math.Sqrt(d2);
+            const nlx: float64 = ddx / d;
+            const nly: float64 = ddy / d;
             // normal in world space, from box surface towards circle centre
-            let wc: float64 = bx.CA;
-            let ws: float64 = bx.SA;
+            const wc: float64 = bx.CA;
+            const ws: float64 = bx.SA;
             nx = nlx * wc - nly * ws;
             ny = nlx * ws + nly * wc;
             depth = cb.Radius - d;
         } else {
             // centre inside the box: push out along the shallowest face
-            let ox: float64 = bx.HX - Math.Abs(lx);
-            let oy: float64 = bx.HY - Math.Abs(ly);
-            let wc: float64 = bx.CA;
-            let ws: float64 = bx.SA;
+            const ox: float64 = bx.HX - Math.Abs(lx);
+            const oy: float64 = bx.HY - Math.Abs(ly);
+            const wc: float64 = bx.CA;
+            const ws: float64 = bx.SA;
             if (ox < oy) {
                 var sx: float64 = 1.0;
                 if (lx < 0.0) { sx = -1.0; }
@@ -731,10 +731,10 @@ pub class World {
                 depth = oy + cb.Radius;
             }
         }
-        let wc2: float64 = bx.CA;
-        let ws2: float64 = bx.SA;
-        let px: float64 = bx.X + qx * wc2 - qy * ws2;
-        let py: float64 = bx.Y + qx * ws2 + qy * wc2;
+        const wc2: float64 = bx.CA;
+        const ws2: float64 = bx.SA;
+        const px: float64 = bx.X + qx * wc2 - qy * ws2;
+        const py: float64 = bx.Y + qx * ws2 + qy * wc2;
         // n points from the box towards the circle centre. Normal must point A -> B.
         if (flip) {
             self.PushContact(bi, ci, nx, ny, depth, px, py);
@@ -744,14 +744,14 @@ pub class World {
     }
 
     fn BoxBox(a: int32, b: int32) {
-        let ba: Body = self.Bodies.Get(a);
-        let bb: Body = self.Bodies.Get(b);
-        let ac: float64 = ba.CA;
-        let asn: float64 = ba.SA;
-        let bc: float64 = bb.CA;
-        let bsn: float64 = bb.SA;
-        let dx: float64 = bb.X - ba.X;
-        let dy: float64 = bb.Y - ba.Y;
+        const ba: Body = self.Bodies.Get(a);
+        const bb: Body = self.Bodies.Get(b);
+        const ac: float64 = ba.CA;
+        const asn: float64 = ba.SA;
+        const bc: float64 = bb.CA;
+        const bsn: float64 = bb.SA;
+        const dx: float64 = bb.X - ba.X;
+        const dy: float64 = bb.Y - ba.Y;
         var best: float64 = 1e30;
         var nX: float64 = 1.0;
         var nY: float64 = 0.0;
@@ -762,10 +762,10 @@ pub class World {
             if (k == 1) { ax = -asn; ay = ac; }
             if (k == 2) { ax = bc; ay = bsn; }
             if (k == 3) { ax = -bsn; ay = bc; }
-            let ra: float64 = Math.Abs((ac * ax + asn * ay)) * ba.HX + Math.Abs((-asn * ax + ac * ay)) * ba.HY;
-            let rb: float64 = Math.Abs((bc * ax + bsn * ay)) * bb.HX + Math.Abs((-bsn * ax + bc * ay)) * bb.HY;
-            let dist: float64 = dx * ax + dy * ay;
-            let overlap: float64 = ra + rb - Math.Abs(dist);
+            const ra: float64 = Math.Abs((ac * ax + asn * ay)) * ba.HX + Math.Abs((-asn * ax + ac * ay)) * ba.HY;
+            const rb: float64 = Math.Abs((bc * ax + bsn * ay)) * bb.HX + Math.Abs((-bsn * ax + bc * ay)) * bb.HY;
+            const dist: float64 = dx * ax + dy * ay;
+            const overlap: float64 = ra + rb - Math.Abs(dist);
             if (overlap <= 0.0) { return; }
             if (overlap < best) {
                 best = overlap;
@@ -790,10 +790,10 @@ pub class World {
         var count: int32 = 0;
         var i: int32 = 0;
         while (i < 4) {
-            let vx: float64 = bb.CornerX(i);
-            let vy: float64 = bb.CornerY(i);
+            const vx: float64 = bb.CornerX(i);
+            const vy: float64 = bb.CornerY(i);
             if (self.InBox(ba, vx, vy)) {
-                let d: float64 = best;
+                const d: float64 = best;
                 if (d > c1d) {
                     c2x = c1x; c2y = c1y; c2d = c1d;
                     c1x = vx; c1y = vy; c1d = d;
@@ -807,10 +807,10 @@ pub class World {
         }
         var j: int32 = 0;
         while (j < 4) {
-            let vx: float64 = ba.CornerX(j);
-            let vy: float64 = ba.CornerY(j);
+            const vx: float64 = ba.CornerX(j);
+            const vy: float64 = ba.CornerY(j);
             if (self.InBox(bb, vx, vy)) {
-                let d: float64 = best * 1.001;
+                const d: float64 = best * 1.001;
                 if (d > c1d) {
                     c2x = c1x; c2y = c1y; c2d = c1d;
                     c1x = vx; c1y = vy; c1d = d;
@@ -831,26 +831,26 @@ pub class World {
             self.PushContact(a, b, nX, nY, best, c1x - nX * best * 0.5, c1y - nY * best * 0.5);
             return;
         }
-        let pa: float64 = self.SupportX(ba, nX, nY);
-        let pay: float64 = self.SupportY(ba, nX, nY);
-        let pbx: float64 = self.SupportX(bb, -nX, -nY);
-        let pby: float64 = self.SupportY(bb, -nX, -nY);
+        const pa: float64 = self.SupportX(ba, nX, nY);
+        const pay: float64 = self.SupportY(ba, nX, nY);
+        const pbx: float64 = self.SupportX(bb, -nX, -nY);
+        const pby: float64 = self.SupportY(bb, -nX, -nY);
         self.PushContact(a, b, nX, nY, best, (pa + pbx) * 0.5, (pay + pby) * 0.5);
     }
 
     fn InBox(b: Body, x: float64, y: float64) -> bool {
-        let c: float64 = b.CA;
-        let s: float64 = -b.SA;
-        let dx: float64 = x - b.X;
-        let dy: float64 = y - b.Y;
-        let lx: float64 = dx * c - dy * s;
-        let ly: float64 = dx * s + dy * c;
+        const c: float64 = b.CA;
+        const s: float64 = -b.SA;
+        const dx: float64 = x - b.X;
+        const dy: float64 = y - b.Y;
+        const lx: float64 = dx * c - dy * s;
+        const ly: float64 = dx * s + dy * c;
         return Math.Abs(lx) <= b.HX + 0.0001 && Math.Abs(ly) <= b.HY + 0.0001;
     }
 
     fn SupportX(b: Body, nx: float64, ny: float64) -> float64 {
-        let c: float64 = b.CA;
-        let s: float64 = b.SA;
+        const c: float64 = b.CA;
+        const s: float64 = b.SA;
         var sx: float64 = 1.0;
         var sy: float64 = 1.0;
         if ((c * nx + s * ny) < 0.0) { sx = -1.0; }
@@ -859,8 +859,8 @@ pub class World {
     }
 
     fn SupportY(b: Body, nx: float64, ny: float64) -> float64 {
-        let c: float64 = b.CA;
-        let s: float64 = b.SA;
+        const c: float64 = b.CA;
+        const s: float64 = b.SA;
         var sx: float64 = 1.0;
         var sy: float64 = 1.0;
         if ((c * nx + s * ny) < 0.0) { sx = -1.0; }
@@ -883,25 +883,25 @@ pub class World {
         // record impact speed once, before impulses change it
         var i: int32 = 0;
         while (i < self.Contacts.Len()) {
-            let c: Contact = self.Contacts.Get(i);
-            let ba: Body = self.Bodies.Get(c.A);
-            let bb: Body = self.Bodies.Get(c.B);
-            let rax: float64 = c.PX - ba.X;
-            let ray: float64 = c.PY - ba.Y;
-            let rbx: float64 = c.PX - bb.X;
-            let rby: float64 = c.PY - bb.Y;
-            let rvx: float64 = self.RelVelX(bb, rbx, rby) - self.RelVelX(ba, rax, ray);
-            let rvy: float64 = self.RelVelY(bb, rbx, rby) - self.RelVelY(ba, rax, ray);
+            const c: Contact = self.Contacts.Get(i);
+            const ba: Body = self.Bodies.Get(c.A);
+            const bb: Body = self.Bodies.Get(c.B);
+            const rax: float64 = c.PX - ba.X;
+            const ray: float64 = c.PY - ba.Y;
+            const rbx: float64 = c.PX - bb.X;
+            const rby: float64 = c.PY - bb.Y;
+            const rvx: float64 = self.RelVelX(bb, rbx, rby) - self.RelVelX(ba, rax, ray);
+            const rvy: float64 = self.RelVelY(bb, rbx, rby) - self.RelVelY(ba, rax, ray);
             c.Impact = Math.Abs(rvx * c.NX + rvy * c.NY);
             c.RAX = rax;
             c.RAY = ray;
             c.RBX = rbx;
             c.RBY = rby;
-            let raxn: float64 = rax * c.NY - ray * c.NX;
-            let rbxn: float64 = rbx * c.NY - rby * c.NX;
+            const raxn: float64 = rax * c.NY - ray * c.NX;
+            const rbxn: float64 = rbx * c.NY - rby * c.NX;
             c.KN = ba.InvMass + bb.InvMass + ba.InvInertia * raxn * raxn + bb.InvInertia * rbxn * rbxn;
-            let raxt: float64 = rax * c.NX + ray * c.NY;
-            let rbxt: float64 = rbx * c.NX + rby * c.NY;
+            const raxt: float64 = rax * c.NX + ray * c.NY;
+            const rbxt: float64 = rbx * c.NX + rby * c.NY;
             c.KT = ba.InvMass + bb.InvMass + ba.InvInertia * raxt * raxt + bb.InvInertia * rbxt * rbxt;
             i += 1;
         }
@@ -918,17 +918,17 @@ pub class World {
     }
 
     fn SolveOne(c: Contact) {
-        let ba: Body = self.Bodies.Get(c.A);
-        let bb: Body = self.Bodies.Get(c.B);
+        const ba: Body = self.Bodies.Get(c.A);
+        const bb: Body = self.Bodies.Get(c.B);
         if (ba.InvMass + bb.InvMass == 0.0) { return; }
-        let rax: float64 = c.RAX;
-        let ray: float64 = c.RAY;
-        let rbx: float64 = c.RBX;
-        let rby: float64 = c.RBY;
-        let rvx: float64 = self.RelVelX(bb, rbx, rby) - self.RelVelX(ba, rax, ray);
-        let rvy: float64 = self.RelVelY(bb, rbx, rby) - self.RelVelY(ba, rax, ray);
-        let vn: float64 = rvx * c.NX + rvy * c.NY;
-        let kn: float64 = c.KN;
+        const rax: float64 = c.RAX;
+        const ray: float64 = c.RAY;
+        const rbx: float64 = c.RBX;
+        const rby: float64 = c.RBY;
+        const rvx: float64 = self.RelVelX(bb, rbx, rby) - self.RelVelX(ba, rax, ray);
+        const rvy: float64 = self.RelVelY(bb, rbx, rby) - self.RelVelY(ba, rax, ray);
+        const vn: float64 = rvx * c.NX + rvy * c.NY;
+        const kn: float64 = c.KN;
         if (kn <= 0.0) { return; }
         var e: float64 = Math.Max(ba.Restitution, bb.Restitution);
         if (Math.Abs(vn) < REST_THRESHOLD) { e = 0.0; }
@@ -941,16 +941,16 @@ pub class World {
         bb.ContactImpulse(c.NX * jn, c.NY * jn, rbx, rby, 1.0);
 
         // friction along the tangent, clamped by Coulomb
-        let tx: float64 = -c.NY;
-        let ty: float64 = c.NX;
-        let rvx2: float64 = self.RelVelX(bb, rbx, rby) - self.RelVelX(ba, rax, ray);
-        let rvy2: float64 = self.RelVelY(bb, rbx, rby) - self.RelVelY(ba, rax, ray);
-        let vt: float64 = rvx2 * tx + rvy2 * ty;
-        let kt: float64 = c.KT;
+        const tx: float64 = -c.NY;
+        const ty: float64 = c.NX;
+        const rvx2: float64 = self.RelVelX(bb, rbx, rby) - self.RelVelX(ba, rax, ray);
+        const rvy2: float64 = self.RelVelY(bb, rbx, rby) - self.RelVelY(ba, rax, ray);
+        const vt: float64 = rvx2 * tx + rvy2 * ty;
+        const kt: float64 = c.KT;
         if (kt <= 0.0) { return; }
         var jt: float64 = -vt / kt;
-        let mu: float64 = Math.Sqrt(ba.Friction * bb.Friction);
-        let maxF: float64 = mu * jn;
+        const mu: float64 = Math.Sqrt(ba.Friction * bb.Friction);
+        const maxF: float64 = mu * jn;
         if (jt > maxF) { jt = maxF; }
         if (jt < -maxF) { jt = -maxF; }
         ba.ContactImpulse(tx * jt, ty * jt, rax, ray, -1.0);
@@ -960,12 +960,12 @@ pub class World {
     fn CorrectPositions() {
         var i: int32 = 0;
         while (i < self.Contacts.Len()) {
-            let c: Contact = self.Contacts.Get(i);
-            let ba: Body = self.Bodies.Get(c.A);
-            let bb: Body = self.Bodies.Get(c.B);
-            let inv: float64 = ba.InvMass + bb.InvMass;
+            const c: Contact = self.Contacts.Get(i);
+            const ba: Body = self.Bodies.Get(c.A);
+            const bb: Body = self.Bodies.Get(c.B);
+            const inv: float64 = ba.InvMass + bb.InvMass;
             if (inv > 0.0) {
-                let push: float64 = Math.Max(c.Depth - SLOP, 0.0) * CORRECTION / inv;
+                const push: float64 = Math.Max(c.Depth - SLOP, 0.0) * CORRECTION / inv;
                 if (!ba.Static) {
                     ba.X -= c.NX * push * ba.InvMass;
                     ba.Y -= c.NY * push * ba.InvMass;
@@ -981,7 +981,7 @@ pub class World {
         // expensive part, and deep stacks touch 6+ bodies each).
         var k: int32 = 0;
         while (k < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(k);
+            const b: Body = self.Bodies.Get(k);
             if (b.Alive && !b.Static) { b.UpdateAabb(); }
             k += 1;
         }
@@ -990,22 +990,22 @@ pub class World {
     fn SolveJoints() {
         var i: int32 = 0;
         while (i < self.Joints.Len()) {
-            let jt: Joint = self.Joints.Get(i);
-            let ba: Body = self.Bodies.Get(jt.A);
-            let bb: Body = self.Bodies.Get(jt.B);
-            let dx: float64 = bb.X - ba.X;
-            let dy: float64 = bb.Y - ba.Y;
-            let d: float64 = Math.Sqrt(dx * dx + dy * dy);
+            const jt: Joint = self.Joints.Get(i);
+            const ba: Body = self.Bodies.Get(jt.A);
+            const bb: Body = self.Bodies.Get(jt.B);
+            const dx: float64 = bb.X - ba.X;
+            const dy: float64 = bb.Y - ba.Y;
+            const d: float64 = Math.Sqrt(dx * dx + dy * dy);
             if (d < 0.0001) { i += 1; continue; }
-            let nx: float64 = dx / d;
-            let ny: float64 = dy / d;
-            let err: float64 = d - jt.Length;
-            let inv: float64 = ba.InvMass + bb.InvMass;
+            const nx: float64 = dx / d;
+            const ny: float64 = dy / d;
+            const err: float64 = d - jt.Length;
+            const inv: float64 = ba.InvMass + bb.InvMass;
             if (inv <= 0.0) { i += 1; continue; }
-            let rvx: float64 = bb.VX - ba.VX;
-            let rvy: float64 = bb.VY - ba.VY;
-            let vn: float64 = rvx * nx + rvy * ny;
-            let j: float64 = (-vn - err / self.FixedDt * jt.Stiffness) / inv;
+            const rvx: float64 = bb.VX - ba.VX;
+            const rvy: float64 = bb.VY - ba.VY;
+            const vn: float64 = rvx * nx + rvy * ny;
+            const j: float64 = (-vn - err / self.FixedDt * jt.Stiffness) / inv;
             jt.Feedback = Math.Abs(j);
             if (!ba.Static) {
                 ba.VX -= j * nx * ba.InvMass;
@@ -1027,10 +1027,10 @@ pub class World {
         if (!self.SleepEnabled) { return; }
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             if (b.Alive && !b.Static && !b.Sleeping) {
-                let moved: float64 = Math.Abs(b.X - b.LastX) + Math.Abs(b.Y - b.LastY);
-                let slow: bool = Math.Abs(b.VX) < SLEEP_LINEAR && Math.Abs(b.VY) < SLEEP_LINEAR;
+                const moved: float64 = Math.Abs(b.X - b.LastX) + Math.Abs(b.Y - b.LastY);
+                const slow: bool = Math.Abs(b.VX) < SLEEP_LINEAR && Math.Abs(b.VY) < SLEEP_LINEAR;
                 if ((moved < SLEEP_MOVE || slow) && Math.Abs(b.AngVel) < SLEEP_ANGULAR * 2.0) {
                     b.SleepTimer += dt;
                     if (b.SleepTimer > SLEEP_TIME) {
@@ -1052,33 +1052,33 @@ pub class World {
     // ---- game queries ---------------------------------------------------
 
     fn Raycast(ox: float64, oy: float64, dx: float64, dy: float64, maxDist: float64) -> Hit {
-        let best: Hit = new Hit { Body: -1, T: maxDist, X: 0.0, Y: 0.0, NX: 0.0, NY: 0.0, Found: false };
-        let len: float64 = Math.Sqrt(dx * dx + dy * dy);
+        const best: Hit = new Hit { Body: -1, T: maxDist, X: 0.0, Y: 0.0, NX: 0.0, NY: 0.0, Found: false };
+        const len: float64 = Math.Sqrt(dx * dx + dy * dy);
         if (len < 0.00001) { return best; }
-        let dxn: float64 = dx / len;
-        let dyn: float64 = dy / len;
+        const dxn: float64 = dx / len;
+        const dyn: float64 = dy / len;
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             if (b.Alive) {
                 var t: float64 = -1.0;
                 var nx: float64 = 0.0;
                 var ny: float64 = 0.0;
                 if (b.Shape == SHAPE_CIRCLE) {
-                    let ox2: float64 = ox - b.X;
-                    let oy2: float64 = oy - b.Y;
-                    let bq: float64 = ox2 * dxn + oy2 * dyn;
-                    let cq: float64 = ox2 * ox2 + oy2 * oy2 - b.Radius * b.Radius;
-                    let disc: float64 = bq * bq - cq;
+                    const ox2: float64 = ox - b.X;
+                    const oy2: float64 = oy - b.Y;
+                    const bq: float64 = ox2 * dxn + oy2 * dyn;
+                    const cq: float64 = ox2 * ox2 + oy2 * oy2 - b.Radius * b.Radius;
+                    const disc: float64 = bq * bq - cq;
                     if (disc >= 0.0) {
-                        let sq: float64 = Math.Sqrt(disc);
+                        const sq: float64 = Math.Sqrt(disc);
                         var tt: float64 = -bq - sq;
                         if (tt < 0.0) { tt = -bq + sq; }
                         if (tt >= 0.0 && tt < best.T) {
                             t = tt;
-                            let hx: float64 = ox + dxn * tt - b.X;
-                            let hy: float64 = oy + dyn * tt - b.Y;
-                            let hd: float64 = Math.Sqrt(hx * hx + hy * hy);
+                            const hx: float64 = ox + dxn * tt - b.X;
+                            const hy: float64 = oy + dyn * tt - b.Y;
+                            const hd: float64 = Math.Sqrt(hx * hx + hy * hy);
                             if (hd > 0.00001) {
                                 nx = hx / hd;
                                 ny = hy / hd;
@@ -1086,14 +1086,14 @@ pub class World {
                         }
                     }
                 } else {
-                    let c: float64 = Math.Cos(-b.Angle);
-                    let s: float64 = Math.Sin(-b.Angle);
-                    let lox: float64 = (ox - b.X) * c - (oy - b.Y) * s;
-                    let loy: float64 = (ox - b.X) * s + (oy - b.Y) * c;
-                    let ldx: float64 = dxn * c - dyn * s;
-                    let ldy: float64 = dxn * s + dyn * c;
-                    let tx: float64 = self.SlabHitT(lox, ldx, b.HX);
-                    let ty: float64 = self.SlabHitT(loy, ldy, b.HY);
+                    const c: float64 = Math.Cos(-b.Angle);
+                    const s: float64 = Math.Sin(-b.Angle);
+                    const lox: float64 = (ox - b.X) * c - (oy - b.Y) * s;
+                    const loy: float64 = (ox - b.X) * s + (oy - b.Y) * c;
+                    const ldx: float64 = dxn * c - dyn * s;
+                    const ldy: float64 = dxn * s + dyn * c;
+                    const tx: float64 = self.SlabHitT(lox, ldx, b.HX);
+                    const ty: float64 = self.SlabHitT(loy, ldy, b.HY);
                     var tt: float64 = -1.0;
                     var axis: int32 = 0;
                     if (tx >= 0.0 && (ty < 0.0 || tx < ty)) {
@@ -1139,8 +1139,8 @@ pub class World {
             if (o > h || o < -h) { return 1000000000.0; }
             return -1.0;
         }
-        let t1: float64 = (-h - o) / d;
-        let t2: float64 = (h - o) / d;
+        const t1: float64 = (-h - o) / d;
+        const t2: float64 = (h - o) / d;
         var tmin: float64 = t1;
         if (t2 < tmin) { tmin = t2; }
         if (tmin < 0.0) { return -1.0; }
@@ -1148,10 +1148,10 @@ pub class World {
     }
 
     fn PointBodies(x: float64, y: float64) -> List<int32> {
-        let out: List<int32> = List.New();
+        const out: List<int32> = List.New();
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             if (b.Alive && b.ContainsPoint(x, y)) { out.Push(i); }
             i += 1;
         }
@@ -1159,10 +1159,10 @@ pub class World {
     }
 
     fn QueryAabb(minx: float64, miny: float64, maxx: float64, maxy: float64) -> List<int32> {
-        let out: List<int32> = List.New();
+        const out: List<int32> = List.New();
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             if (b.Alive && b.MaxX >= minx && b.MinX <= maxx && b.MaxY >= miny && b.MinY <= maxy) {
                 out.Push(i);
             }
@@ -1175,11 +1175,11 @@ pub class World {
     fn Explode(x: float64, y: float64, radius: float64, strength: float64) {
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             if (b.Alive && !b.Static) {
-                let dx: float64 = b.X - x;
-                let dy: float64 = b.Y - y;
-                let d: float64 = Math.Sqrt(dx * dx + dy * dy);
+                const dx: float64 = b.X - x;
+                const dy: float64 = b.Y - y;
+                const d: float64 = Math.Sqrt(dx * dx + dy * dy);
                 if (d < radius) {
                     var nx: float64 = 0.0;
                     var ny: float64 = 1.0;
@@ -1187,8 +1187,8 @@ pub class World {
                         nx = dx / d;
                         ny = dy / d;
                     }
-                    let falloff: float64 = 1.0 - d / radius;
-                    let mag: float64 = strength * falloff * falloff;
+                    const falloff: float64 = 1.0 - d / radius;
+                    const mag: float64 = strength * falloff * falloff;
                     b.ApplyImpulse(nx * mag, ny * mag);
                 }
             }
@@ -1201,7 +1201,7 @@ pub class World {
         var e: float64 = 0.0;
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             if (b.Alive && !b.Static && !b.Sleeping) {
                 e += 0.5 * b.Mass * (b.VX * b.VX + b.VY * b.VY);
                 e += 0.5 * b.Inertia * b.AngVel * b.AngVel;
@@ -1215,7 +1215,7 @@ pub class World {
         var n: int32 = 0;
         var i: int32 = 0;
         while (i < self.Bodies.Len()) {
-            let b: Body = self.Bodies.Get(i);
+            const b: Body = self.Bodies.Get(i);
             if (b.Alive && !b.Static && !b.Sleeping) { n += 1; }
             i += 1;
         }
@@ -1224,7 +1224,7 @@ pub class World {
 }
 
 pub fn NewWorld() -> World {
-    let w: World = new World {
+    const w: World = new World {
         Bodies: List.New(), Contacts: List.New(), Joints: List.New(),
         GravityX: 0.0, GravityY: -9.81, Iterations: 10,
         FixedDt: 1.0 / 60.0, Accumulator: 0.0, MaxSubSteps: 6,
@@ -1236,7 +1236,7 @@ pub fn NewWorld() -> World {
 }
 
 pub fn NewWorldGravity(gx: float64, gy: float64) -> World {
-    let w: World = NewWorld();
+    const w: World = NewWorld();
     w.SetGravity(gx, gy);
     return w;
 }
@@ -1246,7 +1246,7 @@ pub fn NewWorldGravity(gx: float64, gy: float64) -> World {
 // Returns flat [x0,y0,x1,y1,...] in world units, no allocation per point.
 // ---------------------------------------------------------------------------
 pub fn PredictArc(x: float64, y: float64, vx: float64, vy: float64, gx: float64, gy: float64, steps: int32, dt: float64) -> List<float64> {
-    let out: List<float64> = List.New();
+    const out: List<float64> = List.New();
     var px: float64 = x;
     var py: float64 = y;
     var pvx: float64 = vx;
@@ -1267,16 +1267,16 @@ pub fn PredictArc(x: float64, y: float64, vx: float64, vy: float64, gx: float64,
 // Launch velocity that lands a projectile on a target: classic projectile solve
 // with a fixed speed. Returns [vx, vy]; empty list when out of range.
 pub fn AimAt(sx: float64, sy: float64, tx: float64, ty: float64, speed: float64, gravity: float64) -> List<float64> {
-    let dx: float64 = tx - sx;
-    let dy: float64 = ty - sy;
-    let g: float64 = Math.Abs(gravity);
-    let v2: float64 = speed * speed;
-    let disc: float64 = v2 * v2 - g * (g * dx * dx + 2.0 * dy * v2);
-    let out: List<float64> = List.New();
+    const dx: float64 = tx - sx;
+    const dy: float64 = ty - sy;
+    const g: float64 = Math.Abs(gravity);
+    const v2: float64 = speed * speed;
+    const disc: float64 = v2 * v2 - g * (g * dx * dx + 2.0 * dy * v2);
+    const out: List<float64> = List.New();
     if (disc < 0.0) { return out; }
-    let root: float64 = Math.Sqrt(disc);
+    const root: float64 = Math.Sqrt(disc);
     // low arc: flatter, faster arrival — the one players expect
-    let ang: float64 = Math.Atan2(v2 - root, g * dx);
+    const ang: float64 = Math.Atan2(v2 - root, g * dx);
     out.Push(Math.Cos(ang) * speed);
     out.Push(Math.Sin(ang) * speed);
     return out;
@@ -1285,10 +1285,10 @@ pub fn AimAt(sx: float64, sy: float64, tx: float64, ty: float64, speed: float64,
 // Slingshot: pull from anchor to pull-point, release. Power scales linearly
 // with stretch, capped so a full pull cannot launch the bird into orbit.
 pub fn SlingshotVelocity(ax: float64, ay: float64, px: float64, py: float64, power: float64, maxStretch: float64) -> List<float64> {
-    let dx: float64 = ax - px;
-    let dy: float64 = ay - py;
-    let d: float64 = Math.Sqrt(dx * dx + dy * dy);
-    let out: List<float64> = List.New();
+    const dx: float64 = ax - px;
+    const dy: float64 = ay - py;
+    const d: float64 = Math.Sqrt(dx * dx + dy * dy);
+    const out: List<float64> = List.New();
     if (d < 0.0001) {
         out.Push(0.0);
         out.Push(0.0);
@@ -1317,10 +1317,10 @@ pub fn SpawnStack(w: World, x: float64, y: float64, hx: float64, hy: float64, co
 pub fn SpawnPyramid(w: World, x: float64, y: float64, hx: float64, hy: float64, rows: int32, mass: float64) {
     var r: int32 = 0;
     while (r < rows) {
-        let n: int32 = rows - r;
+        const n: int32 = rows - r;
         var i: int32 = 0;
         while (i < n) {
-            let px: float64 = x + (i as float64 - (n as float64 - 1.0) * 0.5) * (hx * 2.05);
+            const px: float64 = x + (i as float64 - (n as float64 - 1.0) * 0.5) * (hx * 2.05);
             w.AddBox(px, y + hy + (hy * 2.0) * r as float64, hx, hy, mass);
             i += 1;
         }

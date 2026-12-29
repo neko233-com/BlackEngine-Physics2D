@@ -62,7 +62,7 @@ pub class AOI2D {
     // ===== viewers =========================================================
 
     pub fn AddViewer(x: float64, y: float64, radius: float64) -> int32 {
-        let id: int32 = self.VX.Len();
+        const id: int32 = self.VX.Len();
         self.VX.Push(x);
         self.VY.Push(y);
         self.VR.Push(radius);
@@ -111,41 +111,41 @@ pub class AOI2D {
     // grid already returns each id at most once, so a linear mark pass is enough
     // and the result stays deterministic because the grid walk order is.
     pub fn UpdateViewer(viewer: int32) -> int32 {
-        let prev: List<int32> = self.Visible.Get(viewer);
-        let enter: List<int32> = self.Enter.Get(viewer);
-        let leave: List<int32> = self.Leave.Get(viewer);
+        const prev: List<int32> = self.Visible.Get(viewer);
+        const enter: List<int32> = self.Enter.Get(viewer);
+        const leave: List<int32> = self.Leave.Get(viewer);
         enter.Clear();
         leave.Clear();
         self.Tick += 1;
-        let stamp: int32 = self.Tick;
+        const stamp: int32 = self.Tick;
         var i: int32 = 0;
         while (i < prev.Len()) {
             self.PrevMark.Set(self.Slot(prev.Get(i)), stamp);
             i += 1;
         }
-        let hits: List<int32> = self.Grid.QueryCircle(self.VX.Get(viewer), self.VY.Get(viewer), self.VR.Get(viewer));
+        const hits: List<int32> = self.Grid.QueryCircle(self.VX.Get(viewer), self.VY.Get(viewer), self.VR.Get(viewer));
         i = 0;
         while (i < hits.Len()) {
-            let id: int32 = hits.Get(i);
-            let sl: int32 = self.Slot(id);
+            const id: int32 = hits.Get(i);
+            const sl: int32 = self.Slot(id);
             if (self.PrevMark.Get(sl) != stamp) { enter.Push(id); }
             self.Seen.Set(sl, stamp);
             i += 1;
         }
         i = 0;
         while (i < prev.Len()) {
-            let id: int32 = prev.Get(i);
+            const id: int32 = prev.Get(i);
             if (self.Seen.Get(self.Slot(id)) != stamp) { leave.Push(id); }
             i += 1;
         }
-        let n: int32 = hits.Len();
+        const n: int32 = hits.Len();
         self.Visible.Set(viewer, hits);
         self.Dirty.Set(viewer, 0);
         return n;
     }
 
     fn Slot(id: int32) -> int32 {
-        let n: int32 = self.Seen.Len();
+        const n: int32 = self.Seen.Len();
         if (id >= n) {
             var i: int32 = n;
             while (i <= id) {
@@ -196,9 +196,9 @@ pub class AOI2D {
             k += 1;
         }
         if (!found) { return 0; }
-        let dx: float64 = ex - self.VX.Get(viewer);
-        let dy: float64 = ey - self.VY.Get(viewer);
-        let d2: float64 = dx * dx + dy * dy;
+        const dx: float64 = ex - self.VX.Get(viewer);
+        const dy: float64 = ey - self.VY.Get(viewer);
+        const d2: float64 = dx * dx + dy * dy;
         if (d2 <= near * near) { return 2; }
         if (d2 <= far * far) { return 1; }
         return 0;
@@ -216,7 +216,7 @@ pub fn NewAOI2D(cell: float64) -> AOI2D {
 }
 
 pub fn CopyIds(src: List<int32>) -> List<int32> {
-    let out: List<int32> = List.New();
+    const out: List<int32> = List.New();
     var i: int32 = 0;
     while (i < src.Len()) {
         out.Push(src.Get(i));
@@ -228,19 +228,19 @@ pub fn CopyIds(src: List<int32>) -> List<int32> {
 // Heap sort, O(k log k): a viewer with 2000 visible entities must not pay 2000^2
 // for a deterministic id order. Inlined sift (Wang forbids mutating a parameter).
 pub fn SortIds(src: List<int32>) -> List<int32> {
-    let out: List<int32> = CopyIds(src);
-    let n: int32 = out.Len();
+    const out: List<int32> = CopyIds(src);
+    const n: int32 = out.Len();
     if (n < 2) { return out; }
     var start: int32 = n / 2 - 1;
     while (start >= 0) {
         var r: int32 = start;
         while (true) {
-            let l: int32 = r * 2 + 1;
+            const l: int32 = r * 2 + 1;
             if (l >= n) { break; }
             var big: int32 = l;
             if (l + 1 < n && out.Get(l + 1) > out.Get(l)) { big = l + 1; }
             if (out.Get(r) >= out.Get(big)) { break; }
-            let t: int32 = out.Get(r);
+            const t: int32 = out.Get(r);
             out.Set(r, out.Get(big));
             out.Set(big, t);
             r = big;
@@ -249,17 +249,17 @@ pub fn SortIds(src: List<int32>) -> List<int32> {
     }
     var end: int32 = n - 1;
     while (end > 0) {
-        let t2: int32 = out.Get(0);
+        const t2: int32 = out.Get(0);
         out.Set(0, out.Get(end));
         out.Set(end, t2);
         var r2: int32 = 0;
         while (true) {
-            let l2: int32 = r2 * 2 + 1;
+            const l2: int32 = r2 * 2 + 1;
             if (l2 >= end) { break; }
             var big2: int32 = l2;
             if (l2 + 1 < end && out.Get(l2 + 1) > out.Get(l2)) { big2 = l2 + 1; }
             if (out.Get(r2) >= out.Get(big2)) { break; }
-            let t3: int32 = out.Get(r2);
+            const t3: int32 = out.Get(r2);
             out.Set(r2, out.Get(big2));
             out.Set(big2, t3);
             r2 = big2;

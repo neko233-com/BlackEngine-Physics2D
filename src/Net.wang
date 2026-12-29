@@ -20,12 +20,12 @@ import "./Lib.wang" as p;
 
 // Header: version, steps, bodyCount. Then per body:
 // x, y, angle, vx, vy, angVel, sleeping, sleepTimer
-pub let SNAPSHOT_VERSION: int32 = 1;
-pub let SNAPSHOT_HEADER: int32 = 3;
-pub let STRIDE_BODY: int32 = 8;
+pub const SNAPSHOT_VERSION: int32 = 1;
+pub const SNAPSHOT_HEADER: int32 = 3;
+pub const STRIDE_BODY: int32 = 8;
 
 pub fn Snapshot(w: p.World) -> List<float64> {
-    let out: List<float64> = List.New();
+    const out: List<float64> = List.New();
     out.Push(SNAPSHOT_VERSION as float64);
     out.Push(w.StepsOf() as float64);
     out.Push(w.BodyCount() as float64);
@@ -49,11 +49,11 @@ pub fn Snapshot(w: p.World) -> List<float64> {
 pub fn Restore(w: p.World, snap: List<float64>) -> bool {
     if (snap.Len() < SNAPSHOT_HEADER) { return false; }
     if (snap.Get(0) as int32 != SNAPSHOT_VERSION) { return false; }
-    let n: int32 = snap.Get(2) as int32;
+    const n: int32 = snap.Get(2) as int32;
     if (n != w.BodyCount()) { return false; }
     var i: int32 = 0;
     while (i < n) {
-        let o: int32 = SNAPSHOT_HEADER + i * STRIDE_BODY;
+        const o: int32 = SNAPSHOT_HEADER + i * STRIDE_BODY;
         w.SetPosition(i, snap.Get(o), snap.Get(o + 1));
         w.SetAngle(i, snap.Get(o + 2));
         w.SetVelocity(i, snap.Get(o + 3), snap.Get(o + 4));
@@ -98,7 +98,7 @@ pub fn Fnv64(seed: int64, v: int32) -> int64 {
     var x: int64 = v as int64;
     var k: int32 = 0;
     while (k < 4) {
-        let byte: int64 = x - ((x / 256) * 256);
+        const byte: int64 = x - ((x / 256) * 256);
         h = h * 1099511628211 + byte;
         x = x / 256;
         k += 1;
@@ -108,8 +108,8 @@ pub fn Fnv64(seed: int64, v: int32) -> int64 {
 
 // ---- lockstep commands ------------------------------------------------------
 
-pub let CMD_IMPULSE: int32 = 1;
-pub let CMD_HIT: int32 = 2;
+pub const CMD_IMPULSE: int32 = 1;
+pub const CMD_HIT: int32 = 2;
 
 pub class Cmd {
     Step: int32;
@@ -141,7 +141,7 @@ pub class CmdQueue {
     pub fn ApplyAt(w: p.World, step: int32) -> int32 {
         var applied: int32 = 0;
         while (self.Cursor < self.Cmds.Len()) {
-            let c: Cmd = self.Cmds.Get(self.Cursor);
+            const c: Cmd = self.Cmds.Get(self.Cursor);
             if (c.Step > step) { return applied; }
             if (c.Step == step) {
                 if (c.Kind == CMD_IMPULSE) {
@@ -176,10 +176,10 @@ pub fn NewCmdQueue() -> CmdQueue {
 // Rollback helper: restore, then re-run [fromStep, toStep) applying commands.
 pub fn Resim(w: p.World, snap: List<float64>, cmds: List<Cmd>, fromStep: int32, toStep: int32) -> bool {
     if (!Restore(w, snap)) { return false; }
-    let q: CmdQueue = NewCmdQueue();
+    const q: CmdQueue = NewCmdQueue();
     var i: int32 = 0;
     while (i < cmds.Len()) {
-        let c: Cmd = cmds.Get(i);
+        const c: Cmd = cmds.Get(i);
         // field-by-field copy: pushing a borrowed element escapes the borrow
         q.Cmds.Push(new Cmd { Step: c.Step, Kind: c.Kind, Body: c.Body, IX: c.IX, IY: c.IY, PX: c.PX, PY: c.PY });
         i += 1;
