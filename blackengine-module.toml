@@ -1,0 +1,4 @@
+schema = "blackengine-module/1"
+
+[blackengine]
+require = ">=0.5.0"
